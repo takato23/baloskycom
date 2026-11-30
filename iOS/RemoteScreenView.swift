@@ -1,0 +1,418 @@
+import UIKit
+import AVFoundation
+
+/// Campo de texto invisible que recibe el teclado de iOS (incluido el dictado).
+final class KeyboardField: UITextField {
+    var onBackspaceWhenEmpty: (() -> Void)?
+
+    override func deleteBackward() {
+        if (text ?? "").isEmpty { onBackspaceWhenEmpty?() }
+        super.deleteBackward()
+    }
+
+    override func caretRect(for position: UITextPosition) -> CGRect { .zero }
+}
+
+/// Muestra el video del Mac y traduce los gestos a eventos de mouse/teclado.
+///
+/// Modo trackpad:
+///   1 dedo arrastrar → mover puntero · tocar → clic · tocar 2 veces → doble clic
+///   mantener y arrastrar → arrastrar (clic sostenido)
+///   2 dedos tocar → clic derecho · 2 dedos arrastrar → scroll (con inercia)
+///   pellizcar → zoom local · 3 dedos ←/→ → cambiar de escritorio · ↑ Mission Control · ↓ App Exposé
+/// Modo táctil: tocar hace clic donde tocás, arrastrar arrastra, mantener → clic derecho.
+final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UITextFieldDelegate {
+    var send: ((InputEvent) -> Void)?
+    var onText: ((String) -> Void)?
+    var onKey: ((UInt16) -> Void)?
+    var onNeedsKeyframe: (() -> Void)?
+
+    var mode: InteractionMode = .trackpad
+    var pointerSpeed: CGFloat = 1.5
+
+    var videoSize: CGSize = .zero {
+        didSet { if videoSize != oldValue { layoutDisplayLayer() } }
+    }
+    /// Tamaño de la pantalla del Mac en puntos (para que el scroll siga al dedo).
+    var remotePointsSize: CGSize = .zero
+
+    private let displayLayer = AVSampleBufferDisplayLayer()
+    private let keyboardField = KeyboardField(frame: CGRect(x: 0, y: 0, width: 1, height: 1))
+    private var mirroredText = ""
+
+    private(set) var zoom: CGFloat = 1
+    private var viewOrigin: CGPoint = .zero
+    private var cursor = CGPoint(x: 0.5, y: 0.5)
+    private var lastLocalInput: CFTimeInterval = 0
+
+    private var pinchStartZoom: CGFloat = 1
+    private var isPinching = false
+    private var dragLast: CGPoint = .zero
+    private var momentumLink: CADisplayLink?
+    private var momentumVelocity: CGPoint = .zero
+    private var momentumLastTime: CFTimeInterval = 0
+
+    private lazy var movePan = UIPanGestureRecognizer(target: self, action: #selector(handleMovePan(_:)))
+    private lazy var scrollPan = UIPanGestureRecognizer(target: self, action: #selector(handleScroll(_:)))
+    private lazy var tap = UITapGestureRecognizer(target: self, action: #selector(handleTap(_:)))
+    private lazy var twoFingerTap = UITapGestureRecognizer(target: self, action: #selector(handleTwoFingerTap(_:)))
+    private lazy var longPress = UILongPressGestureRecognizer(target: self, action: #selector(handleLongPress(_:)))
+    private lazy var pinch = UIPinchGestureRecognizer(target: self, action: #selector(handlePinch(_:)))
+    private let haptic = UIImpactFeedbackGenerator(style: .medium)
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .black
+        clipsToBounds = true
+        isMultipleTouchEnabled = true
+        displayLayer.videoGravity = .resize
+        displayLayer.backgroundColor = UIColor.black.cgColor
+        layer.addSublayer(displayLayer)
+        setupKeyboard()
+        setupGestures()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) no se usa") }
+
+    // MARK: Video
+
+    func enqueue(_ sample: CMSampleBuffer) {
+        let renderer = displayLayer.sampleBufferRenderer
+        if renderer.status == .failed {
+            renderer.flush()
+            onNeedsKeyframe?()
+            return
+        }
+        renderer.enqueue(sample)
+    }
+
+    func reset() {
+        displayLayer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
+        stopMomentum(notify: false)
+        zoom = 1
+        cursor = CGPoint(x: 0.5, y: 0.5)
+        videoSize = .zero
+        layoutDisplayLayer()
+    }
+
+    func resetZoom() {
+        zoom = 1
+        layoutDisplayLayer()
+    }
+
+    func updateRemoteCursor(_ p: CGPoint) {
+        // Mientras el usuario mueve el puntero desde acá, la posición local manda.
+        guard CACurrentMediaTime() - lastLocalInput > 0.4 else { return }
+        cursor = CGPoint(x: clamp01(p.x), y: clamp01(p.y))
+        followCursor()
+    }
+
+    // MARK: Layout y zoom
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        layoutDisplayLayer()
+    }
+
+    private var fittedRect: CGRect {
+        guard videoSize.width > 0, videoSize.height > 0, bounds.width > 0 else { return bounds }
+        return AVMakeRect(aspectRatio: videoSize, insideRect: bounds)
+    }
+
+    private var contentRect: CGRect {
+        let fit = fittedRect
+        guard zoom > 1.001 else { return fit }
+        let size = CGSize(width: fit.width * zoom, height: fit.height * zoom)
+        return CGRect(origin: clampOrigin(viewOrigin, size: size), size: size)
+    }
+
+    private func clampOrigin(_ o: CGPoint, size: CGSize) -> CGPoint {
+        func axis(_ v: CGFloat, _ content: CGFloat, _ view: CGFloat) -> CGFloat {
+            content <= view ? (view - content) / 2 : min(0, max(view - content, v))
+        }
+        return CGPoint(x: axis(o.x, size.width, bounds.width), y: axis(o.y, size.height, bounds.height))
+    }
+
+    private func layoutDisplayLayer() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        displayLayer.frame = contentRect
+        CATransaction.commit()
+    }
+
+    /// Con zoom, mueve la vista solo cuando el puntero se acerca al borde.
+    private func followCursor(center: Bool = false) {
+        guard zoom > 1.001 else { layoutDisplayLayer(); return }
+        let fit = fittedRect
+        let size = CGSize(width: fit.width * zoom, height: fit.height * zoom)
+        var origin = clampOrigin(viewOrigin, size: size)
+        if center {
+            origin = CGPoint(x: bounds.midX - cursor.x * size.width, y: bounds.midY - cursor.y * size.height)
+        } else {
+            let p = CGPoint(x: origin.x + cursor.x * size.width, y: origin.y + cursor.y * size.height)
+            let mx = bounds.width * 0.2, my = bounds.height * 0.2
+            if p.x < mx { origin.x += mx - p.x } else if p.x > bounds.width - mx { origin.x -= p.x - (bounds.width - mx) }
+            if p.y < my { origin.y += my - p.y } else if p.y > bounds.height - my { origin.y -= p.y - (bounds.height - my) }
+        }
+        viewOrigin = clampOrigin(origin, size: size)
+        layoutDisplayLayer()
+    }
+
+    private func normalized(_ p: CGPoint) -> CGPoint {
+        let r = contentRect
+        guard r.width > 0, r.height > 0 else { return cursor }
+        return CGPoint(x: clamp01((p.x - r.minX) / r.width), y: clamp01((p.y - r.minY) / r.height))
+    }
+
+    private func clamp01(_ v: CGFloat) -> CGFloat { min(1, max(0, v)) }
+
+    private func markInput() { lastLocalInput = CACurrentMediaTime() }
+
+    private func sendMove() {
+        send?(.move(x: Double(cursor.x), y: Double(cursor.y)))
+    }
+
+    // MARK: Gestos
+
+    private func setupGestures() {
+        movePan.minimumNumberOfTouches = 1
+        movePan.maximumNumberOfTouches = 1
+        scrollPan.minimumNumberOfTouches = 2
+        scrollPan.maximumNumberOfTouches = 2
+        scrollPan.allowedScrollTypesMask = .continuous   // scroll de trackpad/mouse en iPad
+        twoFingerTap.numberOfTouchesRequired = 2
+        longPress.minimumPressDuration = 0.35
+        pinch.delegate = self
+        scrollPan.delegate = self
+
+        for g in [movePan, scrollPan, tap, twoFingerTap, longPress, pinch] as [UIGestureRecognizer] {
+            addGestureRecognizer(g)
+        }
+        for direction in [UISwipeGestureRecognizer.Direction.left, .right, .up, .down] {
+            let swipe = UISwipeGestureRecognizer(target: self, action: #selector(handleSwipe(_:)))
+            swipe.direction = direction
+            swipe.numberOfTouchesRequired = 3
+            addGestureRecognizer(swipe)
+        }
+    }
+
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        (g === pinch && other === scrollPan) || (g === scrollPan && other === pinch)
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        stopMomentum(notify: true)
+        super.touchesBegan(touches, with: event)
+    }
+
+    @objc private func handleMovePan(_ g: UIPanGestureRecognizer) {
+        markInput()
+        if mode == .touch {
+            cursor = normalized(g.location(in: self))
+            switch g.state {
+            case .began:
+                sendMove()
+                send?(.button(.left, down: true, x: Double(cursor.x), y: Double(cursor.y)))
+            case .changed:
+                sendMove()
+            default:
+                send?(.button(.left, down: false, x: Double(cursor.x), y: Double(cursor.y)))
+            }
+            followCursor()
+            return
+        }
+
+        let t = g.translation(in: self)
+        g.setTranslation(.zero, in: self)
+        let v = g.velocity(in: self)
+        let acceleration = min(3.2, 0.8 + hypot(v.x, v.y) / 900)
+        moveCursor(by: CGPoint(x: t.x * acceleration, y: t.y * acceleration))
+    }
+
+    private func moveCursor(by delta: CGPoint) {
+        let r = contentRect
+        guard r.width > 0, r.height > 0 else { return }
+        cursor.x = clamp01(cursor.x + delta.x * pointerSpeed / r.width)
+        cursor.y = clamp01(cursor.y + delta.y * pointerSpeed / r.height)
+        sendMove()
+        followCursor()
+    }
+
+    @objc private func handleTap(_ g: UITapGestureRecognizer) {
+        markInput()
+        if mode == .touch { cursor = normalized(g.location(in: self)) }
+        send?(.click(.left, x: Double(cursor.x), y: Double(cursor.y)))
+    }
+
+    @objc private func handleTwoFingerTap(_ g: UITapGestureRecognizer) {
+        markInput()
+        if mode == .touch { cursor = normalized(g.location(in: self)) }
+        send?(.click(.right, x: Double(cursor.x), y: Double(cursor.y)))
+    }
+
+    @objc private func handleLongPress(_ g: UILongPressGestureRecognizer) {
+        markInput()
+        let location = g.location(in: self)
+        if mode == .touch {
+            if g.state == .began {
+                haptic.impactOccurred()
+                cursor = normalized(location)
+                send?(.click(.right, x: Double(cursor.x), y: Double(cursor.y)))
+            }
+            return
+        }
+        switch g.state {
+        case .began:
+            haptic.impactOccurred()
+            dragLast = location
+            send?(.button(.left, down: true, x: Double(cursor.x), y: Double(cursor.y)))
+        case .changed:
+            let d = CGPoint(x: location.x - dragLast.x, y: location.y - dragLast.y)
+            dragLast = location
+            moveCursor(by: d)
+        default:
+            send?(.button(.left, down: false, x: Double(cursor.x), y: Double(cursor.y)))
+        }
+    }
+
+    /// Factor para que el contenido del Mac se mueva igual que el dedo.
+    private var scrollFactor: CGFloat {
+        let r = contentRect
+        guard remotePointsSize.width > 0, r.width > 0 else { return 2 }
+        return remotePointsSize.width / r.width
+    }
+
+    @objc private func handleScroll(_ g: UIPanGestureRecognizer) {
+        markInput()
+        let t = g.translation(in: self)
+        g.setTranslation(.zero, in: self)
+        let f = scrollFactor
+        switch g.state {
+        case .began:
+            stopMomentum(notify: true)
+            if !isPinching { send?(.scroll(dx: Double(t.x * f), dy: Double(t.y * f), phase: .began)) }
+        case .changed:
+            if !isPinching { send?(.scroll(dx: Double(t.x * f), dy: Double(t.y * f), phase: .changed)) }
+        default:
+            send?(.scroll(dx: 0, dy: 0, phase: .ended))
+            let v = g.velocity(in: self)
+            if !isPinching && g.state == .ended && hypot(v.x, v.y) > 200 {
+                startMomentum(v)
+            }
+        }
+    }
+
+    private func startMomentum(_ velocity: CGPoint) {
+        momentumVelocity = velocity
+        momentumLastTime = CACurrentMediaTime()
+        send?(.scroll(dx: 0, dy: 0, phase: .momentumBegan))
+        let link = CADisplayLink(target: self, selector: #selector(stepMomentum(_:)))
+        link.add(to: .main, forMode: .common)
+        momentumLink = link
+    }
+
+    @objc private func stepMomentum(_ link: CADisplayLink) {
+        let now = CACurrentMediaTime()
+        let dt = now - momentumLastTime
+        momentumLastTime = now
+        let decay = pow(0.95, dt * 60)
+        momentumVelocity.x *= decay
+        momentumVelocity.y *= decay
+        if hypot(momentumVelocity.x, momentumVelocity.y) < 40 {
+            stopMomentum(notify: true)
+            return
+        }
+        let f = scrollFactor
+        send?(.scroll(dx: Double(momentumVelocity.x * dt * f), dy: Double(momentumVelocity.y * dt * f), phase: .momentum))
+    }
+
+    private func stopMomentum(notify: Bool) {
+        guard let link = momentumLink else { return }
+        link.invalidate()
+        momentumLink = nil
+        if notify { send?(.scroll(dx: 0, dy: 0, phase: .momentumEnded)) }
+    }
+
+    @objc private func handlePinch(_ g: UIPinchGestureRecognizer) {
+        switch g.state {
+        case .began:
+            pinchStartZoom = zoom
+            isPinching = false
+        case .changed:
+            if abs(g.scale - 1) > 0.08 { isPinching = true }
+            guard isPinching else { return }
+            zoom = min(5, max(1, pinchStartZoom * g.scale))
+            followCursor(center: true)
+        default:
+            isPinching = false
+        }
+    }
+
+    @objc private func handleSwipe(_ g: UISwipeGestureRecognizer) {
+        let code: UInt16
+        switch g.direction {
+        case .left: code = KeyCode.right   // escritorio siguiente
+        case .right: code = KeyCode.left   // escritorio anterior
+        case .up: code = KeyCode.up        // Mission Control
+        default: code = KeyCode.down       // App Exposé
+        }
+        haptic.impactOccurred()
+        send?(.key(code: code, modifiers: [.control]))
+    }
+
+    // MARK: Teclado
+
+    var isKeyboardActive: Bool { keyboardField.isFirstResponder }
+
+    private func setupKeyboard() {
+        keyboardField.alpha = 0.02
+        keyboardField.tintColor = .clear
+        keyboardField.autocorrectionType = .no
+        keyboardField.autocapitalizationType = .none
+        keyboardField.spellCheckingType = .no
+        keyboardField.smartQuotesType = .no
+        keyboardField.smartDashesType = .no
+        keyboardField.smartInsertDeleteType = .no
+        keyboardField.inlinePredictionType = .no
+        keyboardField.returnKeyType = .default
+        keyboardField.delegate = self
+        keyboardField.addTarget(self, action: #selector(textChanged), for: .editingChanged)
+        keyboardField.onBackspaceWhenEmpty = { [weak self] in self?.onKey?(KeyCode.delete) }
+        addSubview(keyboardField)
+    }
+
+    func setKeyboardVisible(_ visible: Bool) {
+        if visible {
+            keyboardField.becomeFirstResponder()
+        } else {
+            keyboardField.resignFirstResponder()
+            resetMirror()
+        }
+    }
+
+    private func resetMirror() {
+        keyboardField.text = ""
+        mirroredText = ""
+    }
+
+    /// Replica en el Mac cualquier cambio del campo (tipeo, autocorrección, dictado)
+    /// mandando borrados + el texto nuevo.
+    @objc private func textChanged() {
+        guard keyboardField.markedTextRange == nil else { return }
+        let newText = keyboardField.text ?? ""
+        let old = Array(mirroredText)
+        let new = Array(newText)
+        var common = 0
+        while common < old.count, common < new.count, old[common] == new[common] { common += 1 }
+        for _ in 0..<(old.count - common) { onKey?(KeyCode.delete) }
+        if common < new.count { onText?(String(new[common...])) }
+        mirroredText = newText
+        if newText.count > 400 { resetMirror() }
+    }
+
+    func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+        onKey?(KeyCode.returnKey)
+        resetMirror()
+        return false
+    }
+}
