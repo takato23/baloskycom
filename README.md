@@ -56,9 +56,35 @@ el Mac. Sin el código correcto, el Mac rechaza la conexión.
 - Calidad: *Ahorro* (1280 px, 30 fps, 3 Mbps), *Normal* (1680 px, 60 fps, 8 Mbps),
   *Alta* (2560 px, 60 fps, 16 Mbps). Con datos móviles, usá Ahorro.
 
+## Mitad y mitad: archivos entre el Mac y el iPhone
+
+Abrí el Duo como un libro (o tocá el botón ◫ de la barra) y queda **el Mac en una mitad y
+el iPhone en la otra**. También funciona con Remoto en Split View al lado de otra app.
+
+- **Del iPhone al Mac**: arrastrá un archivo desde la bandeja, Fotos, Archivos o cualquier
+  app, y soltalo sobre la pantalla del Mac. Mientras arrastrás, el puntero del Mac sigue al
+  dedo. El archivo **cae justo donde lo soltaste**: el Mac lo guarda en
+  *Descargas › Remoto*, lo copia y hace clic + ⌘V en ese punto. Así entra en esa carpeta del
+  Finder, en el escritorio o adjunto en un mail o chat. El texto y los links se pegan igual.
+- **Del Mac al iPhone**: en la mitad del Mac, arrastrá un archivo del Finder y llevá el dedo
+  hasta el panel del iPhone. Al soltar, el arrastre se cancela en el Mac y el archivo viaja
+  a la **bandeja**. Las carpetas llegan como .zip. Desde la bandeja lo arrastrás a
+  WhatsApp, Mail, Fotos u otra app, o lo compartís.
+- **Portapapeles**: copiá en el Mac (⌘C) y tocá **+ › Traer lo copiado en el Mac**.
+  Funciona con texto, imágenes y archivos. También al revés.
+- La bandeja también aparece en la app **Archivos › En mi iPhone › Remoto › Bandeja**.
+
+## Optimizaciones
+
+- **Bitrate adaptativo**: si la red no da abasto, el Mac baja la calidad del video en vez de
+  acumular demora, y la vuelve a subir de a poco cuando la red se recupera.
+- **Pausa en segundo plano**: si salís de la app, el Mac deja de codificar y mandar video.
+- Las transferencias van por partes de 256 KB, con una sola parte en vuelo a la vez, así
+  la pantalla sigue fluida mientras se copia un archivo grande.
+
 ## Modo Mac (iPhone Duo)
 
-Abrí el Duo a medias, con la mitad de abajo apoyada en la mesa. La app detecta el
+Abrí el Duo a medias como una notebook, con la mitad de abajo apoyada en la mesa. La app detecta el
 pliegue con las *reserved regions* de iOS 27.1 y reparte la pantalla:
 
 - **Arriba**: la pantalla del Mac. Tocás directo donde querés hacer clic.

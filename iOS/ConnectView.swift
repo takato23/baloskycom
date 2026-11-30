@@ -462,6 +462,20 @@ struct HelpView: View {
                 } header: {
                     Text("Modo Mac (iPhone Duo)")
                 }
+                Section {
+                    HelpRow(icon: "book", title: "Abrí el iPhone Duo como un libro",
+                            detail: "Mitad Mac, mitad iPhone (o tocá el botón de pantalla partida)")
+                    HelpRow(icon: "arrow.right.doc.on.clipboard", title: "Del iPhone al Mac",
+                            detail: "Arrastrá un archivo de la bandeja, Fotos o Archivos y soltalo sobre la pantalla del Mac: cae justo ahí (carpeta, escritorio, mail, chat)")
+                    HelpRow(icon: "tray.and.arrow.down", title: "Del Mac al iPhone",
+                            detail: "Arrastrá un archivo en el Finder y llevá el dedo hasta el panel del iPhone. Las carpetas llegan como .zip")
+                    HelpRow(icon: "doc.on.clipboard", title: "Portapapeles",
+                            detail: "Copiá en el Mac (⌘C) y tocá + › Traer lo copiado. También al revés")
+                    HelpRow(icon: "folder", title: "La bandeja",
+                            detail: "También está en la app Archivos › En mi iPhone › Remoto › Bandeja")
+                } header: {
+                    Text("Mitad y mitad: archivos")
+                }
                 Section("Modo trackpad") {
                     HelpRow(icon: "hand.point.up.left", title: "Arrastrar 1 dedo", detail: "Mover el puntero")
                     HelpRow(icon: "hand.tap", title: "Tocar / tocar dos veces", detail: "Clic / doble clic")

@@ -96,6 +96,15 @@ final class ScreenStreamer: NSObject, SCStreamOutput, SCStreamDelegate {
         }
     }
 
+    /// Cambia el bitrate en caliente (control adaptativo según la red).
+    func setBitrate(_ bitrate: Int) {
+        captureQueue.async {
+            guard let encoder = self.encoder else { return }
+            VTSessionSetProperty(encoder, key: kVTCompressionPropertyKey_AverageBitRate,
+                                 value: NSNumber(value: bitrate))
+        }
+    }
+
     func requestKeyframe() {
         captureQueue.async {
             self.forceKeyframe = true

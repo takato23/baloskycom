@@ -26,7 +26,11 @@ struct RootView: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { session.resume() }
+            switch phase {
+            case .active: session.resume()
+            case .background: session.setPaused(true)   // el Mac deja de mandar video
+            default: break
+            }
         }
     }
 }

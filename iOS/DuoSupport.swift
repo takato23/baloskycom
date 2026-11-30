@@ -7,19 +7,25 @@ import SwiftUI
 //
 // Si tu Xcode no tiene el SDK de iOS 27.1, o si alguna API cambió de nombre y esto
 // no compila, sacá IPHONE_DUO_APIS de SWIFT_ACTIVE_COMPILATION_CONDITIONS en
-// project.yml: la app sigue funcionando y el "Modo Mac" se activa con su botón.
+// project.yml: la app sigue funcionando y los modos se activan con sus botones.
+
+struct DuoFold {
+    /// En el espacio de coordenadas del GeometryProxy, con márgenes incluidos.
+    let frame: CGRect
+
+    /// Pliegue horizontal: notebook / "tabletop" (pantalla arriba, base abajo).
+    var isTabletop: Bool { frame.width > frame.height }
+    /// Pliegue vertical: como un libro (mitad izquierda y mitad derecha).
+    var isBook: Bool { !isTabletop }
+}
 
 extension GeometryProxy {
-    /// El pliegue activo cuando el teléfono está a medio abrir en horizontal
-    /// (arriba la pantalla, abajo apoyado en la mesa), en el espacio de coordenadas
-    /// de este proxy y con sus márgenes incluidos. nil si está plano, cerrado,
-    /// o si el pliegue es vertical (como un libro).
-    var tabletopFold: CGRect? {
+    /// El pliegue activo (el teléfono está a medio abrir), o nil si está plano o cerrado.
+    var activeFold: DuoFold? {
         #if IPHONE_DUO_APIS
         if #available(iOS 27.1, *) {
-            let folds = reservedRegions(kind: .division)
-            if let fold = folds.first(where: { $0.isActive }), fold.frame.width > fold.frame.height {
-                return fold.frame
+            if let fold = reservedRegions(kind: .division).first(where: { $0.isActive }) {
+                return DuoFold(frame: fold.frame)
             }
         }
         #endif

@@ -105,6 +105,11 @@ struct HostMenu: View {
 
             Divider()
 
+            Button {
+                server.openInbox()
+            } label: {
+                Label("Abrir archivos recibidos", systemImage: "tray.and.arrow.down")
+            }
             Button("Salir de Remoto") { NSApp.terminate(nil) }
         }
         .padding(16)

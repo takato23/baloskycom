@@ -27,6 +27,64 @@ enum MessageType: UInt8 {
     case videoFrame = 12      // [1 byte flags][NALs en formato AVCC]
     case cursor = 13          // [Float32 x][Float32 y] normalizados 0…1
     case error = 14           // texto UTF-8
+
+    // Archivos (en ambas direcciones)
+    case fileOffer = 20       // JSON FileHeader
+    case fileChunk = 21       // [4 bytes id][datos]
+    case fileEnd = 22         // JSON FileEnd
+
+    // iPhone -> Mac
+    case pasteText = 23       // JSON PasteText
+    case pullClipboard = 24   // "mandame lo que está copiado en el Mac"
+    case pullDrag = 25        // "mandame lo que se está arrastrando en el Mac"
+    case streamControl = 26   // JSON StreamControl
+
+    // Mac -> iPhone
+    case remoteDrag = 30      // JSON RemoteDragInfo: qué archivos se están arrastrando en el Mac
+    case clipboardText = 31   // texto UTF-8 del portapapeles del Mac
+    case notice = 32          // aviso corto para mostrar (UTF-8)
+}
+
+/// Qué hacer con un archivo cuando termina de llegar.
+enum FilePurpose: String, Codable {
+    /// Guardarlo (en el Mac: Descargas › Remoto; en el iPhone: la bandeja).
+    case shelf
+    /// Soltado sobre la pantalla del Mac: pegarlo en ese punto (x, y).
+    case drop
+    /// Viene de/para un portapapeles: dejarlo copiado.
+    case clipboard
+}
+
+struct FileHeader: Codable {
+    var id: UInt32
+    var name: String
+    var size: Int64
+    var purpose: FilePurpose
+    var x: Double?
+    var y: Double?
+}
+
+struct FileEnd: Codable {
+    var id: UInt32
+    var ok: Bool
+}
+
+struct PasteText: Codable {
+    var text: String
+    /// Si vienen coordenadas, se hace clic ahí antes de pegar.
+    var x: Double?
+    var y: Double?
+    /// false = solo dejarlo en el portapapeles del Mac.
+    var paste: Bool
+}
+
+struct StreamControl: Codable {
+    var paused: Bool
+}
+
+struct RemoteDragInfo: Codable {
+    /// Vacío cuando el arrastre terminó.
+    var names: [String]
 }
 
 struct HelloMessage: Codable {

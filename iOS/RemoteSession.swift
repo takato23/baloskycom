@@ -41,24 +41,44 @@ enum StreamQuality: String, CaseIterable, Identifiable {
     }
 }
 
+/// Cómo se reparte la pantalla del iPhone.
+enum LayoutMode: String {
+    /// Pantalla del Mac + barra de herramientas.
+    case normal
+    /// Notebook (Duo plegado en "tabletop"): pantalla arriba, teclado y trackpad abajo.
+    case mac
+    /// Mitad y mitad (Duo como libro, o a mano): pantalla del Mac + panel de archivos del iPhone.
+    case files
+}
+
 final class RemoteSession: ObservableObject {
     @Published private(set) var state: ConnectionState = .idle
     @Published private(set) var hostName = ""
+    /// Proporción ancho/alto de la pantalla del Mac (para repartir mejor el espacio).
+    @Published private(set) var videoAspect: CGFloat = 1.6
     @Published private(set) var remoteError: String?
     @Published var mode: InteractionMode = .trackpad {
         didSet { applyScreenMode() }
     }
-    /// Modo Mac (iPhone Duo plegado): arriba la pantalla táctil, abajo teclado y trackpad.
-    @Published var macModeActive = false {
+    @Published var layoutMode: LayoutMode = .normal {
         didSet {
+            guard layoutMode != oldValue else { return }
             applyScreenMode()
-            if macModeActive { setKeyboard(visible: false) }
+            if layoutMode == .mac { setKeyboard(visible: false) }
         }
     }
     @Published var stickyModifiers: KeyModifiers = []
     @Published private(set) var keyboardVisible = false
 
+    /// Aviso corto (archivo recibido, portapapeles, etc.).
+    @Published private(set) var notice: String?
+    /// Archivos que se están arrastrando ahora en el Mac (vacío si no hay arrastre).
+    @Published private(set) var macDragNames: [String] = []
+    /// El dedo salió de la pantalla del Mac mientras arrastraba (hacia el panel del iPhone).
+    @Published private(set) var dragIsOutside = false
+
     let screenView = RemoteScreenView()
+    let shelf = ShelfStore()
 
     private var connection: NWConnection?
     private let queue = DispatchQueue(label: "remoto.session", qos: .userInteractive)
@@ -68,12 +88,20 @@ final class RemoteSession: ObservableObject {
     // Solo en `queue`
     private var formatDescription: CMVideoFormatDescription?
     private var waitingForKeyframe = true
+    private let receiver = FileReceiver(
+        directory: FileManager.default.temporaryDirectory.appendingPathComponent("Recibiendo", isDirectory: true))
+    private var senders: [UInt32: FileSender] = [:]
 
     init() {
         screenView.send = { [weak self] event in self?.send(event) }
         screenView.onText = { [weak self] text in self?.typed(text) }
         screenView.onKey = { [weak self] code in self?.press(code) }
         screenView.onNeedsKeyframe = { [weak self] in self?.requestKeyframe() }
+        screenView.onDrop = { [weak self] providers, point in self?.handleDrop(providers, at: point) }
+        screenView.onDragOutsideChange = { [weak self] outside in self?.dragIsOutside = outside }
+        screenView.canPullDrag = { [weak self] in !(self?.macDragNames.isEmpty ?? true) }
+        screenView.onPullDrag = { [weak self] in self?.pullDraggedFiles() }
+        setupReceiver()
 
         NotificationCenter.default.addObserver(forName: UIResponder.keyboardDidHideNotification,
                                                object: nil, queue: .main) { [weak self] _ in
@@ -126,10 +154,17 @@ final class RemoteSession: ObservableObject {
     /// Al volver a primer plano.
     func resume() {
         if state == .connected {
+            setPaused(false)
             requestKeyframe()
         } else if autoReconnect, let t = lastTarget, state != .connecting {
             connect(to: t.endpoint, code: t.code, quality: t.quality)
         }
+    }
+
+    /// En segundo plano el Mac deja de mandar video (ahorra batería, datos y CPU del Mac).
+    func setPaused(_ paused: Bool) {
+        guard state == .connected else { return }
+        connection?.send(.streamControl, json: StreamControl(paused: paused))
     }
 
     private func fail(_ message: String) {
@@ -144,10 +179,16 @@ final class RemoteSession: ObservableObject {
         UIApplication.shared.isIdleTimerDisabled = false
         setKeyboard(visible: false)
         stickyModifiers = []
+        macDragNames = []
+        dragIsOutside = false
         screenView.reset()
+        shelf.clearTransfers()
         queue.async {
             self.formatDescription = nil
             self.waitingForKeyframe = true
+            self.receiver.cancelAll()
+            self.senders.values.forEach { $0.cancel() }
+            self.senders.removeAll()
         }
     }
 
@@ -177,7 +218,24 @@ final class RemoteSession: ObservableObject {
     // MARK: Mensajes entrantes (en `queue`)
 
     private func handle(_ type: MessageType, _ data: Data) {
+        if receiver.handle(type, data) { return }
+
         switch type {
+        case .remoteDrag:
+            guard let info = try? JSONDecoder().decode(RemoteDragInfo.self, from: data) else { return }
+            DispatchQueue.main.async { self.macDragNames = info.names }
+
+        case .clipboardText:
+            let text = String(decoding: data, as: UTF8.self)
+            DispatchQueue.main.async {
+                UIPasteboard.general.string = text
+                self.showNotice("Texto del Mac copiado en el iPhone.")
+            }
+
+        case .notice:
+            let text = String(decoding: data, as: UTF8.self)
+            DispatchQueue.main.async { self.showNotice(text) }
+
         case .info:
             guard let info = try? JSONDecoder().decode(StreamInfo.self, from: data) else { return }
             DispatchQueue.main.async {
@@ -191,6 +249,10 @@ final class RemoteSession: ObservableObject {
             let dims = CMVideoFormatDescriptionGetDimensions(format)
             DispatchQueue.main.async {
                 self.screenView.videoSize = CGSize(width: Int(dims.width), height: Int(dims.height))
+                if dims.height > 0 {
+                    let aspect = CGFloat(dims.width) / CGFloat(dims.height)
+                    if abs(aspect - self.videoAspect) > 0.01 { self.videoAspect = aspect }
+                }
             }
 
         case .videoFrame:
@@ -265,9 +327,137 @@ final class RemoteSession: ObservableObject {
         if stickyModifiers.contains(m) { stickyModifiers.remove(m) } else { stickyModifiers.insert(m) }
     }
 
-    /// En modo Mac la pantalla de arriba se toca directo; el puntero lo mueve el trackpad de abajo.
+    /// En modo Mac y en mitad y mitad la pantalla se toca directo (y se arrastra directo);
+    /// en modo Mac el puntero lo mueve el trackpad de abajo.
     private func applyScreenMode() {
-        screenView.mode = macModeActive ? .touch : mode
+        screenView.mode = layoutMode == .normal ? mode : .touch
+    }
+
+    // MARK: Archivos y portapapeles
+
+    func showNotice(_ text: String) {
+        notice = text
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { [weak self] in
+            if self?.notice == text { self?.notice = nil }
+        }
+    }
+
+    private func setupReceiver() {
+        receiver.onStart = { [weak self] header in
+            DispatchQueue.main.async {
+                self?.shelf.transferStarted(key: "in-\(header.id)", name: header.name, incoming: true)
+            }
+        }
+        receiver.onProgress = { [weak self] header, progress in
+            DispatchQueue.main.async { self?.shelf.updateProgress(key: "in-\(header.id)", progress) }
+        }
+        receiver.onFailed = { [weak self] header in
+            DispatchQueue.main.async {
+                self?.shelf.transferFinished(key: "in-\(header.id)", ok: false)
+                self?.showNotice("No se pudo recibir «\(header.name)».")
+            }
+        }
+        receiver.onComplete = { [weak self] header, tempURL in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                let finalURL = self.shelf.importCopy(of: tempURL, name: header.name)
+                try? FileManager.default.removeItem(at: tempURL)
+                self.shelf.transferFinished(key: "in-\(header.id)", ok: finalURL != nil)
+                if header.purpose == .clipboard, let finalURL,
+                   let image = UIImage(contentsOfFile: finalURL.path) {
+                    UIPasteboard.general.image = image
+                    self.showNotice("Imagen del Mac copiada en el iPhone y guardada en la bandeja.")
+                } else {
+                    self.showNotice("«\(header.name)» llegó a la bandeja.")
+                }
+            }
+        }
+    }
+
+    /// Manda un archivo al Mac. `point` (normalizado) = dónde se soltó sobre la pantalla del Mac.
+    func sendFile(at url: URL, name: String? = nil, purpose: FilePurpose,
+                  at point: CGPoint? = nil, deleteAfter: Bool = false) {
+        guard state == .connected else {
+            showNotice("Conectate al Mac para mandar archivos.")
+            return
+        }
+        queue.async {
+            guard let c = self.connection,
+                  let sender = FileSender(url: url, name: name ?? url.lastPathComponent, purpose: purpose,
+                                          x: point.map { Double($0.x) }, y: point.map { Double($0.y) },
+                                          connection: c, queue: self.queue) else {
+                DispatchQueue.main.async { self.showNotice("No se pudo leer el archivo.") }
+                return
+            }
+            let id = sender.header.id
+            let key = "out-\(id)"
+            let fileName = sender.header.name
+            self.senders[id] = sender
+            DispatchQueue.main.async { self.shelf.transferStarted(key: key, name: fileName, incoming: false) }
+            sender.onProgress = { progress in
+                DispatchQueue.main.async { self.shelf.updateProgress(key: key, progress) }
+            }
+            sender.onFinish = { ok in
+                self.senders[id] = nil
+                if deleteAfter { try? FileManager.default.removeItem(at: url) }
+                DispatchQueue.main.async {
+                    self.shelf.transferFinished(key: key, ok: ok)
+                    if !ok { self.showNotice("No se pudo mandar «\(fileName)».") }
+                }
+            }
+            sender.start()
+        }
+    }
+
+    /// Algo soltado sobre la pantalla del Mac: archivos se pegan ahí, texto y links también.
+    func handleDrop(_ providers: [NSItemProvider], at point: CGPoint) {
+        for provider in providers {
+            DropLoader.load(provider) { [weak self] result in
+                guard let self else { return }
+                switch result {
+                case .text(let text):
+                    self.connection?.send(.pasteText, json: PasteText(text: text, x: Double(point.x),
+                                                                     y: Double(point.y), paste: true))
+                case let .file(url, name):
+                    self.sendFile(at: url, name: name, purpose: .drop, at: point, deleteAfter: true)
+                case .failed:
+                    self.showNotice("No se pudo leer lo que soltaste.")
+                }
+            }
+        }
+    }
+
+    /// Trae lo que está copiado en el Mac (archivos, imagen o texto).
+    func pullMacClipboard() {
+        guard state == .connected else { return }
+        connection?.send(.pullClipboard)
+    }
+
+    /// Manda al Mac lo que está copiado en el iPhone (texto o imagen), sin pegarlo.
+    func pushIPhoneClipboard() {
+        let pb = UIPasteboard.general
+        if pb.hasImages, let image = pb.image, let png = image.pngData() {
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("Portapapeles iPhone.png")
+            do {
+                try png.write(to: url)
+                sendFile(at: url, purpose: .clipboard, deleteAfter: true)
+            } catch {
+                showNotice("No se pudo leer la imagen copiada.")
+            }
+        } else if pb.hasStrings, let text = pb.string {
+            connection?.send(.pasteText, json: PasteText(text: text, x: nil, y: nil, paste: false))
+        } else if pb.hasURLs, let url = pb.url {
+            connection?.send(.pasteText, json: PasteText(text: url.absoluteString, x: nil, y: nil, paste: false))
+        } else {
+            showNotice("El portapapeles del iPhone está vacío.")
+        }
+    }
+
+    /// Lo que se estaba arrastrando en el Mac se soltó sobre el panel del iPhone.
+    func pullDraggedFiles() {
+        connection?.send(.pullDrag)
+        macDragNames = []
+        dragIsOutside = false
     }
 
     func toggleKeyboard() {

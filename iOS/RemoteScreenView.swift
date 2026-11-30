@@ -21,11 +21,19 @@ final class KeyboardField: UITextField {
 ///   2 dedos tocar → clic derecho · 2 dedos arrastrar → scroll (con inercia)
 ///   pellizcar → zoom local · 3 dedos ←/→ → cambiar de escritorio · ↑ Mission Control · ↓ App Exposé
 /// Modo táctil: tocar hace clic donde tocás, arrastrar arrastra, mantener → clic derecho.
-final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UITextFieldDelegate {
+final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UITextFieldDelegate, UIDropInteractionDelegate {
     var send: ((InputEvent) -> Void)?
     var onText: ((String) -> Void)?
     var onKey: ((UInt16) -> Void)?
     var onNeedsKeyframe: (() -> Void)?
+    /// Archivos/texto soltados sobre la pantalla (punto normalizado donde se soltó).
+    var onDrop: (([NSItemProvider], CGPoint) -> Void)?
+    /// El dedo que arrastra en el Mac salió (o volvió) de esta vista.
+    var onDragOutsideChange: ((Bool) -> Void)?
+    /// ¿Hay archivos arrastrándose en el Mac que se puedan traer?
+    var canPullDrag: (() -> Bool)?
+    /// Se soltó afuera: traer al iPhone lo que se arrastraba en el Mac.
+    var onPullDrag: (() -> Void)?
 
     var mode: InteractionMode = .trackpad
     var pointerSpeed: CGFloat = 1.5
@@ -47,6 +55,8 @@ final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UITextFieldDe
 
     private var pinchStartZoom: CGFloat = 1
     private var isPinching = false
+    private var dragOutside = false
+    private let dropOverlay = UILabel()
     private var dragLast: CGPoint = .zero
     private var momentumLink: CADisplayLink?
     private var momentumVelocity: CGPoint = .zero
@@ -70,6 +80,61 @@ final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UITextFieldDe
         layer.addSublayer(displayLayer)
         setupKeyboard()
         setupGestures()
+        setupDrop()
+    }
+
+    // MARK: Soltar archivos sobre el Mac
+
+    private func setupDrop() {
+        addInteraction(UIDropInteraction(delegate: self))
+        dropOverlay.text = "Soltá para pasarlo al Mac"
+        dropOverlay.textAlignment = .center
+        dropOverlay.font = .systemFont(ofSize: 15, weight: .semibold)
+        dropOverlay.textColor = .white
+        dropOverlay.backgroundColor = UIColor.systemBlue.withAlphaComponent(0.18)
+        dropOverlay.layer.borderColor = UIColor.systemBlue.cgColor
+        dropOverlay.layer.borderWidth = 3
+        dropOverlay.layer.cornerRadius = 12
+        dropOverlay.clipsToBounds = true
+        dropOverlay.isHidden = true
+        dropOverlay.isUserInteractionEnabled = false
+        addSubview(dropOverlay)
+    }
+
+    private func setDropHighlight(_ on: Bool) {
+        dropOverlay.frame = bounds.insetBy(dx: 6, dy: 6)
+        dropOverlay.isHidden = !on
+    }
+
+    func dropInteraction(_ interaction: UIDropInteraction, canHandle session: UIDropSession) -> Bool {
+        onDrop != nil
+    }
+
+    func dropInteraction(_ interaction: UIDropInteraction, sessionDidEnter session: UIDropSession) {
+        setDropHighlight(true)
+    }
+
+    func dropInteraction(_ interaction: UIDropInteraction, sessionDidUpdate session: UIDropSession) -> UIDropProposal {
+        // El puntero del Mac sigue al dedo: ves exactamente dónde va a caer.
+        cursor = normalized(session.location(in: self))
+        markInput()
+        sendMove()
+        followCursor()
+        return UIDropProposal(operation: .copy)
+    }
+
+    func dropInteraction(_ interaction: UIDropInteraction, sessionDidExit session: UIDropSession) {
+        setDropHighlight(false)
+    }
+
+    func dropInteraction(_ interaction: UIDropInteraction, sessionDidEnd session: UIDropSession) {
+        setDropHighlight(false)
+    }
+
+    func dropInteraction(_ interaction: UIDropInteraction, performDrop session: UIDropSession) {
+        setDropHighlight(false)
+        let point = normalized(session.location(in: self))
+        onDrop?(session.items.map { $0.itemProvider }, point)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) no se usa") }
@@ -208,15 +273,33 @@ final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UITextFieldDe
     @objc private func handleMovePan(_ g: UIPanGestureRecognizer) {
         markInput()
         if mode == .touch {
-            cursor = normalized(g.location(in: self))
+            let location = g.location(in: self)
+            cursor = normalized(location)
             switch g.state {
             case .began:
                 sendMove()
                 send?(.button(.left, down: true, x: Double(cursor.x), y: Double(cursor.y)))
             case .changed:
                 sendMove()
+                // ¿El dedo se fue hacia el panel del iPhone?
+                let outside = !bounds.contains(location)
+                if outside != dragOutside {
+                    dragOutside = outside
+                    onDragOutsideChange?(outside)
+                }
             default:
-                send?(.button(.left, down: false, x: Double(cursor.x), y: Double(cursor.y)))
+                if dragOutside, g.state == .ended, canPullDrag?() == true {
+                    // Cancelamos el arrastre en el Mac (Esc) y traemos el archivo al iPhone.
+                    send?(.key(code: KeyCode.escape, modifiers: []))
+                    send?(.button(.left, down: false, x: Double(cursor.x), y: Double(cursor.y)))
+                    onPullDrag?()
+                } else {
+                    send?(.button(.left, down: false, x: Double(cursor.x), y: Double(cursor.y)))
+                }
+                if dragOutside {
+                    dragOutside = false
+                    onDragOutsideChange?(false)
+                }
             }
             followCursor()
             return

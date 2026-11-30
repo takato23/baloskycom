@@ -11,6 +11,9 @@ final class InputInjector {
     private var currentClickCount: [MouseButton: Int] = [:]
     private var scrollRemainder = CGPoint.zero
 
+    /// true mientras el iPhone mantiene apretado el botón izquierdo (arrastrando).
+    var isLeftDown: Bool { buttonsDown.contains(.left) }
+
     func handle(_ event: InputEvent, display: CGDirectDisplayID) {
         let bounds = CGDisplayBounds(display)
         func point(_ x: Double, _ y: Double) -> CGPoint {
