@@ -35,6 +35,8 @@ targets:
         UILaunchScreen: {}
         UIApplicationSupportsIndirectInputEvents: true
         NSLocalNetworkUsageDescription: Remoto busca y se conecta a tu Mac en la red local.
+        NSMicrophoneUsageDescription: Remoto usa el micrófono para "Habla para escribir" en tu Mac.
+        NSSpeechRecognitionUsageDescription: Remoto convierte tu voz en texto para escribirlo en tu Mac.
         NSBonjourServices:
           - _remoto._tcp
         UISupportedInterfaceOrientations:

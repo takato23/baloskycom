@@ -234,6 +234,11 @@ final class RemoteSession: ObservableObject {
         stickyModifiers = []
     }
 
+    /// Texto dictado con "Habla para escribir".
+    func sendText(_ text: String) {
+        send(.text(text))
+    }
+
     func shortcut(_ code: UInt16, _ modifiers: KeyModifiers) {
         send(.key(code: code, modifiers: modifiers))
     }

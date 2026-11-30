@@ -8,25 +8,71 @@ struct ScreenRepresentable: UIViewRepresentable {
 
 struct RemoteView: View {
     @EnvironmentObject private var session: RemoteSession
+    @StateObject private var voice = VoiceTyper()
     @State private var toolbarExpanded = true
+    @State private var showHelp = false
 
     var body: some View {
         VStack(spacing: 0) {
             ZStack(alignment: .top) {
                 ScreenRepresentable(view: session.screenView)
-                if let error = session.remoteError {
-                    Label(error, systemImage: "exclamationmark.triangle.fill")
-                        .font(.footnote)
-                        .padding(10)
-                        .background(.orange.opacity(0.9), in: RoundedRectangle(cornerRadius: 10))
-                        .padding()
+                VStack(spacing: 10) {
+                    if let error = session.remoteError ?? voice.error {
+                        Label(error, systemImage: "exclamationmark.triangle.fill")
+                            .font(.footnote)
+                            .padding(10)
+                            .background(.orange.opacity(0.9), in: RoundedRectangle(cornerRadius: 10))
+                            .onTapGesture { voice.error = nil }
+                    }
+                    if voice.isListening { voicePanel }
                 }
+                .padding()
+                .animation(.snappy, value: voice.isListening)
             }
             toolbar
         }
         .background(Color.black.ignoresSafeArea())
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
+        .sheet(isPresented: $showHelp) { HelpView() }
+        .onAppear {
+            let target = session
+            voice.onFinish = { [weak target] text in target?.sendText(text) }
+        }
+        .onDisappear { voice.cancel() }
+    }
+
+    /// Panel de "Habla para escribir": muestra lo que vas diciendo.
+    private var voicePanel: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 10) {
+                Image(systemName: "waveform")
+                    .symbolEffect(.variableColor.iterative, isActive: true)
+                    .foregroundStyle(.red)
+                Text("Escuchando…").font(.subheadline.weight(.semibold))
+                Spacer()
+            }
+            Text(voice.transcript.isEmpty ? "Hablá y lo escribo en el Mac." : voice.transcript)
+                .font(.title3)
+                .foregroundStyle(voice.transcript.isEmpty ? .secondary : .primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .lineLimit(6)
+            HStack(spacing: 10) {
+                Button("Cancelar") { voice.cancel() }
+                    .font(.body.weight(.medium))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(.white.opacity(0.12), in: Capsule())
+                Button("Enviar") { voice.finishAndSend() }
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.black)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(.white, in: Capsule())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(18)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .transition(.move(edge: .top).combined(with: .opacity))
     }
 
     // MARK: Barra
@@ -59,6 +105,10 @@ struct RemoteView: View {
                 keyButton(systemImage: session.keyboardVisible ? "keyboard.chevron.compact.down" : "keyboard",
                           highlighted: session.keyboardVisible) {
                     session.toggleKeyboard()
+                }
+                keyButton(systemImage: voice.isListening ? "mic.fill" : "mic",
+                          highlighted: voice.isListening) {
+                    voice.toggle()
                 }
                 keyButton(systemImage: session.mode == .trackpad ? "rectangle.and.hand.point.up.left" : "hand.tap",
                           highlighted: session.mode == .touch) {
@@ -102,6 +152,8 @@ struct RemoteView: View {
             Divider()
             Button("Captura de pantalla  ⌘⇧4") { shortcut("4", [.command, .shift]) }
             Button("Bloquear pantalla  ⌃⌘Q") { shortcut("q", [.command, .control]) }
+            Divider()
+            Button("Cómo se usa") { showHelp = true }
         } label: {
             keyLabel(systemImage: "command")
         }

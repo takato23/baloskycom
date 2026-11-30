@@ -67,8 +67,10 @@ el Mac. Sin el código correcto, el Mac rechaza la conexión.
 **Modo táctil** (botón 🖐): tocás donde querés hacer clic, arrastrar arrastra y mantener
 hace clic derecho.
 
-**Teclado**: el botón ⌨️ abre el teclado de iOS. El **dictado** (micrófono del teclado)
-funciona: el texto aparece en el Mac a medida que hablás. ⌘ ⌥ ⌃ ⇧ quedan fijos hasta
+**Habla para escribir**: tocá el micrófono 🎙 de la barra, hablá, mirá el texto en vivo y
+tocá *Enviar*. Se escribe en el Mac donde esté el cursor.
+
+**Teclado**: el botón ⌨️ abre el teclado de iOS. El dictado del teclado también funciona. ⌘ ⌥ ⌃ ⇧ quedan fijos hasta
 la próxima tecla, por ejemplo ⌘ y después `c` = copiar. El botón ⌘ tiene atajos
 (Spotlight, cambiar de app, captura de pantalla…) y `fn` tiene F1–F12.
 
