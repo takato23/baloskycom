@@ -53,6 +53,9 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).ios
         TARGETED_DEVICE_FAMILY: "1,2"
+        # Detección del pliegue del iPhone Duo (requiere Xcode 27.1 / SDK iOS 27.1).
+        # Si no compila, borrá IPHONE_DUO_APIS: el Modo Mac sigue andando con su botón.
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) IPHONE_DUO_APIS"
 
   RemotoMac:
     type: application

@@ -46,7 +46,14 @@ final class RemoteSession: ObservableObject {
     @Published private(set) var hostName = ""
     @Published private(set) var remoteError: String?
     @Published var mode: InteractionMode = .trackpad {
-        didSet { screenView.mode = mode }
+        didSet { applyScreenMode() }
+    }
+    /// Modo Mac (iPhone Duo plegado): arriba la pantalla táctil, abajo teclado y trackpad.
+    @Published var macModeActive = false {
+        didSet {
+            applyScreenMode()
+            if macModeActive { setKeyboard(visible: false) }
+        }
     }
     @Published var stickyModifiers: KeyModifiers = []
     @Published private(set) var keyboardVisible = false
@@ -256,6 +263,11 @@ final class RemoteSession: ObservableObject {
 
     func toggleModifier(_ m: KeyModifiers) {
         if stickyModifiers.contains(m) { stickyModifiers.remove(m) } else { stickyModifiers.insert(m) }
+    }
+
+    /// En modo Mac la pantalla de arriba se toca directo; el puntero lo mueve el trackpad de abajo.
+    private func applyScreenMode() {
+        screenView.mode = macModeActive ? .touch : mode
     }
 
     func toggleKeyboard() {

@@ -224,9 +224,64 @@ final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UITextFieldDe
 
         let t = g.translation(in: self)
         g.setTranslation(.zero, in: self)
-        let v = g.velocity(in: self)
+        trackpadMove(translation: t, velocity: g.velocity(in: self))
+    }
+
+    // MARK: Control del puntero (también lo usa el trackpad del modo Mac)
+
+    func trackpadMove(translation t: CGPoint, velocity v: CGPoint) {
+        markInput()
         let acceleration = min(3.2, 0.8 + hypot(v.x, v.y) / 900)
         moveCursor(by: CGPoint(x: t.x * acceleration, y: t.y * acceleration))
+    }
+
+    func clickAtCursor(_ button: MouseButton) {
+        markInput()
+        send?(.click(button, x: Double(cursor.x), y: Double(cursor.y)))
+    }
+
+    func setDragging(_ down: Bool) {
+        markInput()
+        if down { haptic.impactOccurred() }
+        send?(.button(.left, down: down, x: Double(cursor.x), y: Double(cursor.y)))
+    }
+
+    func dragMove(by delta: CGPoint) {
+        markInput()
+        moveCursor(by: delta)
+    }
+
+    func scrollGesture(translation t: CGPoint, velocity v: CGPoint, state: UIGestureRecognizer.State) {
+        markInput()
+        let f = scrollFactor
+        switch state {
+        case .began:
+            stopMomentum(notify: true)
+            if !isPinching { send?(.scroll(dx: Double(t.x * f), dy: Double(t.y * f), phase: .began)) }
+        case .changed:
+            if !isPinching { send?(.scroll(dx: Double(t.x * f), dy: Double(t.y * f), phase: .changed)) }
+        default:
+            send?(.scroll(dx: 0, dy: 0, phase: .ended))
+            if !isPinching && state == .ended && hypot(v.x, v.y) > 200 {
+                startMomentum(v)
+            }
+        }
+    }
+
+    func spaceSwipe(_ direction: UISwipeGestureRecognizer.Direction) {
+        let code: UInt16
+        switch direction {
+        case .left: code = KeyCode.right   // escritorio siguiente
+        case .right: code = KeyCode.left   // escritorio anterior
+        case .up: code = KeyCode.up        // Mission Control
+        default: code = KeyCode.down       // App Exposé
+        }
+        haptic.impactOccurred()
+        send?(.key(code: code, modifiers: [.control]))
+    }
+
+    func cancelMomentum() {
+        stopMomentum(notify: true)
     }
 
     private func moveCursor(by delta: CGPoint) {
@@ -263,15 +318,14 @@ final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UITextFieldDe
         }
         switch g.state {
         case .began:
-            haptic.impactOccurred()
             dragLast = location
-            send?(.button(.left, down: true, x: Double(cursor.x), y: Double(cursor.y)))
+            setDragging(true)
         case .changed:
             let d = CGPoint(x: location.x - dragLast.x, y: location.y - dragLast.y)
             dragLast = location
-            moveCursor(by: d)
+            dragMove(by: d)
         default:
-            send?(.button(.left, down: false, x: Double(cursor.x), y: Double(cursor.y)))
+            setDragging(false)
         }
     }
 
@@ -283,23 +337,9 @@ final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UITextFieldDe
     }
 
     @objc private func handleScroll(_ g: UIPanGestureRecognizer) {
-        markInput()
         let t = g.translation(in: self)
         g.setTranslation(.zero, in: self)
-        let f = scrollFactor
-        switch g.state {
-        case .began:
-            stopMomentum(notify: true)
-            if !isPinching { send?(.scroll(dx: Double(t.x * f), dy: Double(t.y * f), phase: .began)) }
-        case .changed:
-            if !isPinching { send?(.scroll(dx: Double(t.x * f), dy: Double(t.y * f), phase: .changed)) }
-        default:
-            send?(.scroll(dx: 0, dy: 0, phase: .ended))
-            let v = g.velocity(in: self)
-            if !isPinching && g.state == .ended && hypot(v.x, v.y) > 200 {
-                startMomentum(v)
-            }
-        }
+        scrollGesture(translation: t, velocity: g.velocity(in: self), state: g.state)
     }
 
     private func startMomentum(_ velocity: CGPoint) {
@@ -349,15 +389,7 @@ final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UITextFieldDe
     }
 
     @objc private func handleSwipe(_ g: UISwipeGestureRecognizer) {
-        let code: UInt16
-        switch g.direction {
-        case .left: code = KeyCode.right   // escritorio siguiente
-        case .right: code = KeyCode.left   // escritorio anterior
-        case .up: code = KeyCode.up        // Mission Control
-        default: code = KeyCode.down       // App Exposé
-        }
-        haptic.impactOccurred()
-        send?(.key(code: code, modifiers: [.control]))
+        spaceSwipe(g.direction)
     }
 
     // MARK: Teclado

@@ -451,6 +451,17 @@ struct HelpView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    HelpRow(icon: "laptopcomputer", title: "Plegá el iPhone Duo como una notebook",
+                            detail: "Arriba queda la pantalla del Mac y abajo, teclado y trackpad")
+                    HelpRow(icon: "hand.tap", title: "Pantalla de arriba", detail: "Tocá directo donde querés hacer clic")
+                    HelpRow(icon: "rectangle.and.hand.point.up.left", title: "Trackpad",
+                            detail: "Igual que el de una MacBook: 1 dedo mueve, tocar hace clic, 2 dedos hacen scroll")
+                    HelpRow(icon: "iphone", title: "En cualquier iPhone",
+                            detail: "Tocá el botón de la notebook en la barra para usar el modo Mac sin plegar")
+                } header: {
+                    Text("Modo Mac (iPhone Duo)")
+                }
                 Section("Modo trackpad") {
                     HelpRow(icon: "hand.point.up.left", title: "Arrastrar 1 dedo", detail: "Mover el puntero")
                     HelpRow(icon: "hand.tap", title: "Tocar / tocar dos veces", detail: "Clic / doble clic")

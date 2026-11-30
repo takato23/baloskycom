@@ -1,7 +1,13 @@
 # Remoto
 
 Controlá tu Mac desde el iPhone o el iPad: pantalla en vivo, trackpad, teclado, dictado,
-gestos del Mac y acceso desde cualquier lugar con Tailscale. Son dos apps:
+gestos del Mac y acceso desde cualquier lugar con Tailscale.
+
+**Pensada para el iPhone Duo:** plegalo a medias como una notebook y se convierte en una
+Mac chiquita. Arriba ves la pantalla del Mac, y abajo tenés un teclado tipo MacBook y un
+trackpad. En cualquier otro iPhone, el botón 💻 de la barra activa el mismo *Modo Mac*.
+
+Son dos apps:
 
 | App | Qué hace |
 |---|---|
@@ -14,7 +20,8 @@ el Mac. Sin el código correcto, el Mac rechaza la conexión.
 ## Requisitos
 
 - Mac con macOS 14 o posterior y Xcode 15 o posterior
-- iPhone/iPad con iOS 17 o posterior
+- iPhone/iPad con iOS 17 o posterior. Para que el *Modo Mac* se active solo al
+  plegar el iPhone Duo, hace falta Xcode 27.1 (SDK de iOS 27.1).
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen): `brew install xcodegen`
 - Tu cuenta de Apple Developer
 
@@ -48,6 +55,23 @@ el Mac. Sin el código correcto, el Mac rechaza la conexión.
   menú de Remoto Mac, marcada como *Tailscale*) o su nombre MagicDNS.
 - Calidad: *Ahorro* (1280 px, 30 fps, 3 Mbps), *Normal* (1680 px, 60 fps, 8 Mbps),
   *Alta* (2560 px, 60 fps, 16 Mbps). Con datos móviles, usá Ahorro.
+
+## Modo Mac (iPhone Duo)
+
+Abrí el Duo a medias, con la mitad de abajo apoyada en la mesa. La app detecta el
+pliegue con las *reserved regions* de iOS 27.1 y reparte la pantalla:
+
+- **Arriba**: la pantalla del Mac. Tocás directo donde querés hacer clic.
+- **Abajo**: teclado completo con ñ, ⌘ ⌥ ⌃ y flechas (⌫ y las flechas repiten si las
+  mantenés), y en el medio un trackpad que funciona como el de una MacBook. A los
+  costados están el micrófono, la ayuda, los atajos (⌘) y la salida del modo Mac.
+
+Las letras y los símbolos se escriben como texto, así que salen bien con cualquier
+distribución de teclado del Mac. Con ⌘ ⌥ ⌃ activos se mandan como atajo (⌘C, ⌘V…).
+
+> Si tu Xcode no tiene el SDK de iOS 27.1, o el archivo `iOS/DuoSupport.swift` no
+> compila, sacá `IPHONE_DUO_APIS` de `project.yml` y volvé a correr
+> `xcodegen generate`. El Modo Mac sigue andando con el botón 💻.
 
 ## Gestos
 

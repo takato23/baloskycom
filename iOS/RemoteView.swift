@@ -11,25 +11,38 @@ struct RemoteView: View {
     @StateObject private var voice = VoiceTyper()
     @State private var toolbarExpanded = true
     @State private var showHelp = false
+    /// Entrar solo en modo Mac al plegar el iPhone Duo.
+    @AppStorage("macModeOnFold") private var macModeOnFold = true
+    /// Modo Mac pedido a mano (sirve en cualquier iPhone).
+    @AppStorage("macModeManual") private var macModeManual = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            ZStack(alignment: .top) {
-                ScreenRepresentable(view: session.screenView)
-                VStack(spacing: 10) {
-                    if let error = session.remoteError ?? voice.error {
-                        Label(error, systemImage: "exclamationmark.triangle.fill")
-                            .font(.footnote)
-                            .padding(10)
-                            .background(.orange.opacity(0.9), in: RoundedRectangle(cornerRadius: 10))
-                            .onTapGesture { voice.error = nil }
+        GeometryReader { proxy in
+            let fold = macModeOnFold ? proxy.tabletopFold : nil
+            let macMode = fold != nil || macModeManual
+
+            // La pantalla siempre es el primer hijo del VStack, así no se recrea al cambiar de modo.
+            VStack(spacing: 0) {
+                screenArea
+                    .frame(height: macMode ? screenHeight(in: proxy.size, fold: fold) : nil)
+
+                if macMode {
+                    if let fold {
+                        // El pliegue: no ponemos nada encima.
+                        Color.black.frame(height: fold.height)
                     }
-                    if voice.isListening { voicePanel }
+                    MacDeck(voice: voice, onHelp: { showHelp = true }, onExit: {
+                        macModeManual = false
+                        if fold != nil { macModeOnFold = false }
+                    })
+                    .frame(maxHeight: .infinity)
+                } else {
+                    toolbar
                 }
-                .padding()
-                .animation(.snappy, value: voice.isListening)
             }
-            toolbar
+            .onChange(of: macMode, initial: true) { _, isOn in
+                session.macModeActive = isOn
+            }
         }
         .background(Color.black.ignoresSafeArea())
         .statusBarHidden()
@@ -40,6 +53,31 @@ struct RemoteView: View {
             voice.onFinish = { [weak target] text in target?.sendText(text) }
         }
         .onDisappear { voice.cancel() }
+    }
+
+    /// Alto de la pantalla del Mac en modo Mac.
+    private func screenHeight(in size: CGSize, fold: CGRect?) -> CGFloat {
+        if let fold { return max(0, fold.minY) }
+        // Sin pliegue (modo manual): pantalla 16:10 arriba, el resto para teclado y trackpad.
+        return min(size.width / 1.6, size.height * 0.5)
+    }
+
+    private var screenArea: some View {
+        ZStack(alignment: .top) {
+            ScreenRepresentable(view: session.screenView)
+            VStack(spacing: 10) {
+                if let error = session.remoteError ?? voice.error {
+                    Label(error, systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote)
+                        .padding(10)
+                        .background(.orange.opacity(0.9), in: RoundedRectangle(cornerRadius: 10))
+                        .onTapGesture { voice.error = nil }
+                }
+                if voice.isListening { voicePanel }
+            }
+            .padding()
+            .animation(.snappy, value: voice.isListening)
+        }
     }
 
     /// Panel de "Habla para escribir": muestra lo que vas diciendo.
@@ -75,7 +113,7 @@ struct RemoteView: View {
         .transition(.move(edge: .top).combined(with: .opacity))
     }
 
-    // MARK: Barra
+    // MARK: Barra del modo normal
 
     private var toolbar: some View {
         VStack(spacing: 6) {
@@ -114,14 +152,19 @@ struct RemoteView: View {
                           highlighted: session.mode == .touch) {
                     session.mode = session.mode == .trackpad ? .touch : .trackpad
                 }
-                shortcutsMenu
+                // Modo Mac: pantalla arriba, teclado y trackpad abajo.
+                keyButton(systemImage: "laptopcomputer") {
+                    macModeOnFold = true
+                    macModeManual = true
+                }
+                Menu {
+                    ShortcutsMenuContent(onHelp: { showHelp = true })
+                } label: {
+                    keyLabel(systemImage: "command")
+                }
                 // Pellizcá la pantalla para hacer zoom; este botón lo vuelve a 1x.
                 keyButton(systemImage: "minus.magnifyingglass") { session.screenView.resetZoom() }
                 Spacer(minLength: 0)
-                Text(session.hostName)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
                 keyButton(systemImage: toolbarExpanded ? "chevron.down" : "chevron.up") {
                     withAnimation(.snappy) { toolbarExpanded.toggle() }
                 }
@@ -131,32 +174,6 @@ struct RemoteView: View {
         }
         .padding(.vertical, 8)
         .background(.ultraThinMaterial)
-    }
-
-    private var shortcutsMenu: some View {
-        Menu {
-            Button("Mission Control") { session.shortcut(KeyCode.up, [.control]) }
-            Button("Ver apps (App Exposé)") { session.shortcut(KeyCode.down, [.control]) }
-            Button("Escritorio anterior") { session.shortcut(KeyCode.left, [.control]) }
-            Button("Escritorio siguiente") { session.shortcut(KeyCode.right, [.control]) }
-            Divider()
-            Button("Spotlight  ⌘ espacio") { session.shortcut(KeyCode.space, [.command]) }
-            Button("Cambiar de app  ⌘⇥") { session.shortcut(KeyCode.tab, [.command]) }
-            Button("Cerrar ventana  ⌘W") { shortcut("w", [.command]) }
-            Button("Salir de la app  ⌘Q") { shortcut("q", [.command]) }
-            Divider()
-            Button("Copiar  ⌘C") { shortcut("c", [.command]) }
-            Button("Pegar  ⌘V") { shortcut("v", [.command]) }
-            Button("Deshacer  ⌘Z") { shortcut("z", [.command]) }
-            Button("Seleccionar todo  ⌘A") { shortcut("a", [.command]) }
-            Divider()
-            Button("Captura de pantalla  ⌘⇧4") { shortcut("4", [.command, .shift]) }
-            Button("Bloquear pantalla  ⌃⌘Q") { shortcut("q", [.command, .control]) }
-            Divider()
-            Button("Cómo se usa") { showHelp = true }
-        } label: {
-            keyLabel(systemImage: "command")
-        }
     }
 
     private var functionKeysMenu: some View {
@@ -173,11 +190,6 @@ struct RemoteView: View {
         } label: {
             keyLabel(text: "fn")
         }
-    }
-
-    private func shortcut(_ character: Character, _ modifiers: KeyModifiers) {
-        guard let mapped = KeyCode.forCharacter(character) else { return }
-        session.shortcut(mapped.code, modifiers)
     }
 
     // MARK: Botones
@@ -217,5 +229,43 @@ struct RemoteView: View {
         .background(highlighted ? Color.white : Color.white.opacity(0.12),
                     in: RoundedRectangle(cornerRadius: 9))
         .contentShape(Rectangle())
+    }
+}
+
+/// Atajos del Mac; se usa en la barra normal y en el modo Mac.
+struct ShortcutsMenuContent: View {
+    @EnvironmentObject var session: RemoteSession
+    let onHelp: () -> Void
+
+    var body: some View {
+        Button("Mission Control") { session.shortcut(KeyCode.up, [.control]) }
+        Button("Ver apps (App Exposé)") { session.shortcut(KeyCode.down, [.control]) }
+        Button("Escritorio anterior") { session.shortcut(KeyCode.left, [.control]) }
+        Button("Escritorio siguiente") { session.shortcut(KeyCode.right, [.control]) }
+        Divider()
+        Button("Spotlight  ⌘ espacio") { session.shortcut(KeyCode.space, [.command]) }
+        Button("Cambiar de app  ⌘⇥") { session.shortcut(KeyCode.tab, [.command]) }
+        Button("Cerrar ventana  ⌘W") { shortcut("w", [.command]) }
+        Button("Salir de la app  ⌘Q") { shortcut("q", [.command]) }
+        Divider()
+        Button("Copiar  ⌘C") { shortcut("c", [.command]) }
+        Button("Pegar  ⌘V") { shortcut("v", [.command]) }
+        Button("Deshacer  ⌘Z") { shortcut("z", [.command]) }
+        Button("Seleccionar todo  ⌘A") { shortcut("a", [.command]) }
+        Divider()
+        Button("Captura de pantalla  ⌘⇧4") { shortcut("4", [.command, .shift]) }
+        Button("Bloquear pantalla  ⌃⌘Q") { shortcut("q", [.command, .control]) }
+        Divider()
+        Menu("Teclas F") {
+            ForEach(0..<12, id: \.self) { i in
+                Button("F\(i + 1)") { session.press(KeyCode.function[i]) }
+            }
+        }
+        Button("Cómo se usa", action: onHelp)
+    }
+
+    private func shortcut(_ character: Character, _ modifiers: KeyModifiers) {
+        guard let mapped = KeyCode.forCharacter(character) else { return }
+        session.shortcut(mapped.code, modifiers)
     }
 }
