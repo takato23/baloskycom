@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-/// Un iPhone/iPad que ya aprobaste para controlar este Mac.
+/// Un iPhone que ya aprobaste para controlar este Mac.
 struct ApprovedDevice: Identifiable, Hashable {
     let id: String
     let name: String

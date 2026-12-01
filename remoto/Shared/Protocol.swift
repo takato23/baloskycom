@@ -51,7 +51,7 @@ enum MessageType: UInt8 {
 
 /// Qué hacer con un archivo cuando termina de llegar.
 enum FilePurpose: String, Codable {
-    /// Guardarlo (en el Mac: Descargas › Remoto; en el iPhone: la bandeja).
+    /// Guardarlo (en el Mac: Descargas › <nombre de la app>; en el iPhone: la bandeja).
     case shelf
     /// Soltado sobre la pantalla del Mac: pegarlo en ese punto (x, y).
     case drop

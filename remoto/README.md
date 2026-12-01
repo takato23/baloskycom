@@ -1,6 +1,6 @@
-# Remote Duo (proyecto «Remoto»)
+# Gemelo (proyecto «Remoto»)
 
-Controlá tu propio Mac desde el iPhone o el iPad. Ves la pantalla en vivo y lo manejás con
+Controlá tu propio Mac desde el iPhone. Ves la pantalla en vivo y lo manejás con
 trackpad, teclado, dictado, gestos del Mac y archivos. Funciona en tu Wi‑Fi, o desde
 cualquier lugar con tu propia VPN (por ejemplo, Tailscale).
 
@@ -8,25 +8,39 @@ Son dos apps que se hablan directo, sin servidores de por medio:
 
 | App | Qué hace |
 |---|---|
-| **Remote Duo** (iOS / iPadOS, App Store) | Muestra el video, convierte tus gestos en mouse y teclado, manda archivos y dictado, y encuentra los Macs de tu red (Bonjour) o se vincula escaneando un QR. |
-| **Remote Duo para Mac** (barra de menú, Developer ID, gratis) | Captura la pantalla con ScreenCaptureKit, la codifica en H.264 por hardware en modo de baja latencia y la manda por la red. Recibe el mouse y el teclado y los aplica con CGEvent. Muestra el código y el QR, y aprueba los dispositivos. |
+| **Gemelo** (iPhone, App Store) | Muestra el video, convierte tus gestos en mouse y teclado, manda archivos y dictado, y encuentra los Macs de tu red (Bonjour) o se vincula escaneando un QR. |
+| **Gemelo para Mac** (barra de menú, Developer ID, gratis, en balosky.com/gemelo) | Captura la pantalla con ScreenCaptureKit, la codifica en H.264 por hardware en modo de baja latencia y la manda por la red. Recibe el mouse y el teclado y los aplica con CGEvent. Muestra el código y el QR, y aprueba los dispositivos. |
 
-El nombre visible sale de un solo lugar: `APP_DISPLAY_NAME` en `project.yml`. El código lo
-lee con `AppInfo.name`, y los textos de permisos con `$(APP_DISPLAY_NAME)`. Nunca escribas
-el nombre a mano en un texto.
+El nombre visible sale de un solo lugar: `APP_DISPLAY_NAME` en `project.yml` («Gemelo»).
+El código lo lee con `AppInfo.name`, y los textos de permisos con `$(APP_DISPLAY_NAME)`.
+Nunca escribas el nombre a mano en un texto. El proyecto, los targets (`Remoto`,
+`RemotoMac`) y los bundle IDs (`com.santiagobalosky.remoto.ios` / `.mac`) conservan el
+nombre interno «Remoto» y no se cambian.
+
+*Nota histórica: el nombre de trabajo era «Remote Duo»; la app sale como «Gemelo».*
+
+**Versión 1.0: solo iPhone** (`TARGETED_DEVICE_FAMILY = 1`). Sin iPad por ahora.
+
+**Precio:** la app de iPhone se descarga gratis; para conectarse al Mac hace falta
+**Gemelo Pro**, que se compra dentro de la app: suscripción anual con 7 días de prueba
+gratis (`com.santiagobalosky.gemelo.annual`, grupo «Gemelo Pro») o compra de por vida
+(`com.santiagobalosky.gemelo.lifetime`). Los precios se cargan en App Store Connect (los
+sugeridos son USD 19,99 por año y USD 39,99 de por vida) y la app los lee de StoreKit:
+nunca se escriben en el código. La app del Mac es siempre gratis.
 
 **Modo notebook:** tocá el botón de la notebook y la pantalla se reparte. Arriba ves el
-Mac, y abajo tenés un teclado tipo notebook y un trackpad. En un iPhone plegable, como el
-iPhone Duo, queda como una notebook chiquita.
+Mac, y abajo tenés un teclado tipo notebook y un trackpad. En un iPhone plegable (por
+ejemplo, el iPhone Duo) queda como una notebook chiquita.
 
 ---
 
 ## Requisitos
 
 - Mac con **macOS 14** o posterior y **Xcode 26** o posterior.
-  - Para compilar con las APIs del pliegue del iPhone Duo (`IPHONE_DUO_APIS`) y para
-    subir al App Store hace falta **Xcode 27.1** (SDK de iOS 27.1).
-- iPhone o iPad con **iOS / iPadOS 17** o posterior.
+  - Para compilar con las APIs del pliegue del iPhone plegable (`IPHONE_DUO_APIS`) hace
+    falta **Xcode 27.1** (SDK de iOS 27.1). Para subir al App Store, la versión de Xcode
+    que App Store Connect exija ese mes.
+- iPhone con **iOS 17** o posterior.
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) para generar el proyecto.
 - Cuenta del Apple Developer Program (Team ID `7XR484CXG5` en `project.yml`).
 
@@ -35,7 +49,7 @@ iPhone Duo, queda como una notebook chiquita.
 1. Revisá en `project.yml`:
    - `DEVELOPMENT_TEAM`: tu Team ID.
    - `BUNDLE_ID_PREFIX`: hoy `com.santiagobalosky.remoto`. Las apps quedan `.ios` y `.mac`.
-   - `APP_DISPLAY_NAME`: el nombre visible.
+   - `APP_DISPLAY_NAME`: el nombre visible («Gemelo»).
    - `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`: subí el build en cada envío.
 2. Instalá XcodeGen y generá el proyecto:
    ```sh
@@ -51,7 +65,7 @@ iPhone Duo, queda como una notebook chiquita.
    /tmp/xcodegen/bin/xcodegen generate
    ```
    `Remoto.xcodeproj` y los `Info.plist` se generan, así que no van al repositorio.
-3. **App de iOS:** esquema `Remoto` › tu iPhone o iPad › Run. La primera vez, iOS pide
+3. **App de iOS:** esquema `Remoto` › tu iPhone › Run. La primera vez, iOS pide
    permiso de *Red local*: aceptalo.
 
 ### Instalar la app del Mac
@@ -68,10 +82,26 @@ iPhone Duo, queda como una notebook chiquita.
   ```
   Genera el proyecto, archiva en Release, exporta con Developer ID
   (`scripts/ExportOptions.plist`), notariza y engrapa la app, arma un DMG con el atajo a
-  Aplicaciones, y notariza y engrapa el DMG. El resultado queda en
-  `build/release-mac/<Nombre>-<versión>.dmg`. Antes hay que guardar una sola vez las
-  credenciales con `xcrun notarytool store-credentials "RemoteDuoNotary" …`. Las
-  instrucciones completas están al principio del script.
+  Aplicaciones, y notariza y engrapa el DMG. El nombre sale de la app compilada (avisa si
+  no es «Gemelo»). Deja `build/release-mac/Gemelo.dmg`, que se sube tal cual a
+  `public/gemelo/Gemelo.dmg` del sitio (se baja desde
+  `https://balosky.com/gemelo/descargar`), y una copia `Gemelo-<versión>.dmg` para
+  archivar. Antes hay que guardar una sola vez las credenciales con
+  `xcrun notarytool store-credentials "GemeloNotary" …`. Las instrucciones completas están
+  al principio del script.
+
+### Compras (StoreKit)
+
+- **En Xcode, sin App Store Connect:** el esquema `Remoto` usa `iOS/Gemelo.storekit` como
+  *StoreKit Configuration* (lo configura `project.yml`; el archivo no viaja dentro de la
+  app). Trae los dos productos con la prueba de 1 semana. Corré la app y comprá sin pagar;
+  en *Debug › StoreKit › Manage Transactions* cancelás, reembolsás o borrás compras para
+  volver a ver la pantalla de Gemelo Pro.
+- **Sandbox:** con el *Paid Apps Agreement* activo y los productos creados en App Store
+  Connect, iniciá sesión con un tester Sandbox en el iPhone y corré sin StoreKit
+  Configuration (o desde TestFlight).
+- Los Product IDs tienen que coincidir en `iOS/Store.swift`, `iOS/Gemelo.storekit` y App
+  Store Connect. Pasos completos en `docs/release-checklist.md` (secciones 4 y 5).
 
 ### Pruebas
 
@@ -87,24 +117,28 @@ dispositivos reales.
 
 ---
 
-## Vincular un iPhone o iPad
+## Vincular un iPhone
 
 1. Abrí la app en el Mac y tocá **Mostrar código**. Aparecen un QR, el código de
    vinculación (`XXXX-XXXX-XXXX`) y las direcciones del Mac.
 2. En el iPhone, elegí una forma:
-   - **QR:** apuntá la app Cámara al QR. Es un enlace `remoteduo://pair?h=…&p=7420&c=…&n=…`
-     que abre la app, guarda el código y se conecta.
+   - **QR:** apuntá la app Cámara al QR. Es un enlace `gemelo://pair?h=…&p=7420&c=…&n=…`
+     que abre la app, pide confirmar y se conecta. El código se guarda recién cuando la
+     conexión funciona.
    - **Lista y código:** elegí el Mac en *En esta red Wi‑Fi* y escribí el código.
    - **A mano:** en *Con la dirección*, escribí la IP o el nombre del Mac (con Tailscale,
      la `100.x` o su nombre MagicDNS) y el código.
-3. **Aprobación:** la primera vez, el Mac pregunta «*dispositivo* quiere controlar este
+3. **Gemelo Pro:** si el iPhone todavía no tiene Gemelo Pro, al conectarse aparece la
+   pantalla de compra (prueba gratis de 7 días, anual o de por vida, y «Restaurar
+   compras»). Explorar la app, la ayuda y la bandeja no lo pide.
+4. **Aprobación:** la primera vez, el Mac pregunta «*dispositivo* quiere controlar este
    Mac». Elegí *Permitir* o *Rechazar*. Mientras tanto, el iPhone muestra «Aceptá la
    conexión en tu Mac», y el Mac no transmite ni acepta entrada. Los dispositivos aprobados
    aparecen en la lista del Mac. **Quitar** revoca uno, y si está conectado lo desconecta.
    Si nadie responde en 2 minutos, el pedido se cae. Se usa un dispositivo por vez: cuando
    se conecta otro dispositivo aprobado, el anterior ve «Se conectó *X* a este Mac» y no
    se reconecta solo.
-4. El botón de **código nuevo** cambia el código: hace falta el nuevo para volver a
+5. El botón de **código nuevo** cambia el código: hace falta el nuevo para volver a
    conectarse.
 
 ---
@@ -159,7 +193,7 @@ abajo un teclado completo con ñ, ⌘ ⌥ ⌃ y flechas (⌫ y las flechas repit
 más un trackpad en el medio. A los costados quedan el micrófono, la ayuda, los atajos y la
 salida.
 
-La detección automática del pliegue del iPhone Duo (*reserved regions* del SDK de iOS 27.1,
+La detección automática del pliegue del iPhone plegable (*reserved regions* del SDK de iOS 27.1,
 en `iOS/DuoSupport.swift`) está **apagada**. Para activarla, agregá `IPHONE_DUO_APIS` a
 `SWIFT_ACTIVE_COMPILATION_CONDITIONS` del target `Remoto` en `project.yml`, pero solo
 después de confirmar con Xcode 27.1 el nombre real de la API. Sin esa marca, todo se
@@ -172,13 +206,13 @@ funciona con la app en Split View.
 
 - **Del iPhone al Mac:** arrastrá un archivo desde la bandeja, Fotos, Archivos u otra app y
   soltalo sobre la pantalla del Mac. Mientras arrastrás, el puntero del Mac sigue al dedo.
-  El Mac lo guarda en *Descargas › Remote Duo*, lo copia y hace clic + ⌘V en ese punto: cae
+  El Mac lo guarda en *Descargas › Gemelo*, lo copia y hace clic + ⌘V en ese punto: cae
   en esa carpeta, en el escritorio o adjunto en un mail o chat. El texto y los links se pegan.
 - **Del Mac al iPhone:** arrastrá un archivo en el Finder y llevá el dedo hasta el panel.
   Al soltar, el archivo viaja a la **bandeja**. Las carpetas llegan como .zip.
 - **Menú +:** mandar fotos, videos o archivos, traer lo copiado en el Mac y copiar al Mac
   lo copiado acá. Funciona con texto, imágenes y archivos.
-- La bandeja también está en **Archivos › En mi iPhone › Remote Duo › Bandeja**.
+- La bandeja también está en **Archivos › En mi iPhone › Gemelo › Bandeja**.
 - Las transferencias van en partes de 256 KB, con una sola en vuelo, para que la pantalla
   siga fluida. Se leen en una cola propia, no en la de la conexión.
 
@@ -199,7 +233,7 @@ funciona con la app en Split View.
   Llavero; «Olvidar datos» lo borra). Un dispositivo nuevo queda en espera, aparte, hasta
   que lo apruebes en el Mac: no desplaza a la sesión que ya está conectada, no hay video y
   no se acepta entrada ni archivos. Lo aprobado se puede revocar (*Quitar*).
-- **Enlaces de vinculación:** el esquema es propio (`remoteduo://`, no uno genérico que
+- **Enlaces de vinculación:** el esquema es propio (`gemelo://`, no uno genérico que
   otra app pueda reclamar), y la app de iOS pide confirmación antes de conectarse a lo que
   trae un enlace. El código y la dirección se guardan recién cuando la conexión funciona.
 - **Contra ataques:**
@@ -217,7 +251,8 @@ funciona con la app en Split View.
 
 No juntamos ningún dato: no hay cuentas, servidores, analíticas, publicidad ni rastreo. La
 pantalla, la entrada, el portapapeles, los archivos y el dictado viajan solo entre tus
-dispositivos. El dictado usa el reconocimiento de voz de Apple: si el dispositivo no puede
+dispositivos. Las compras de Gemelo Pro las procesa Apple: la app verifica el derecho de
+uso en el iPhone con StoreKit y no recibimos datos de pago. El dictado usa el reconocimiento de voz de Apple: si el dispositivo no puede
 hacerlo solo, Apple puede procesar el audio. El manifiesto `iOS/PrivacyInfo.xcprivacy`
 declara *sin tracking y sin datos recopilados*, con las razones de las APIs que usa.
 Política completa en [`docs/privacidad.html`](docs/privacidad.html) (en inglés:
@@ -227,12 +262,35 @@ Política completa en [`docs/privacidad.html`](docs/privacidad.html) (en inglés
 
 | Archivo | Para qué |
 |---|---|
-| [`docs/release-checklist.md`](docs/release-checklist.md) | Checklist en orden, de hoy a *Ready for Sale*, y lo que sigue después |
-| [`docs/appstore-metadata.md`](docs/appstore-metadata.md) | Nombre, subtítulo, descripción, palabras clave (con conteos), clasificación, privacidad, cifrado y capturas |
+| [`docs/release-checklist.md`](docs/release-checklist.md) | Checklist en orden, de hoy a *Ready for Sale* (incluye acuerdos, impuestos, compras y pruebas de StoreKit), y lo que sigue después |
+| [`docs/appstore-metadata.md`](docs/appstore-metadata.md) | Nombre, subtítulo, descripción, palabras clave (con conteos), compras dentro de la app, clasificación, privacidad, cifrado y capturas |
 | [`docs/app-review-notes.md`](docs/app-review-notes.md) | Texto para pegar en las notas de App Review y lista de tomas del video |
-| [`docs/privacidad.html`](docs/privacidad.html), [`docs/privacy.html`](docs/privacy.html) | Política de privacidad → `balosky.com/remoteduo/privacidad` y `/privacy` |
-| [`docs/soporte.html`](docs/soporte.html) | Página de soporte → `balosky.com/remoteduo/soporte` |
-| [`scripts/release-mac.sh`](scripts/release-mac.sh) | Firma, notarización y DMG de la app del Mac |
+| [`docs/gemelo.html`](docs/gemelo.html) | Página principal y descarga → `balosky.com/gemelo` |
+| [`docs/privacidad.html`](docs/privacidad.html), [`docs/privacy.html`](docs/privacy.html) | Política de privacidad → `balosky.com/gemelo/privacidad` y `/gemelo/privacy` |
+| [`docs/soporte.html`](docs/soporte.html) | Página de soporte (incluye suscripción, cancelar y restaurar) → `balosky.com/gemelo/soporte` |
+| [`scripts/release-mac.sh`](scripts/release-mac.sh) | Firma, notarización y `Gemelo.dmg` de la app del Mac |
+
+### Sitio web
+
+Las páginas se publican desde el repo de balosky.com (este mismo repo, un nivel arriba de
+`remoto/`), en **`public/gemelo/`**: `index.html`, `privacidad.html`, `privacy.html`,
+`soporte.html` y `Gemelo.dmg` (esas son las versiones vigentes; los `.html` de `docs/` son
+borradores anteriores y no se copian encima). Cada URL tiene su ruta
+explícita en `vercel.json` (antes de `{"handle": "filesystem"}`) y en `server.ts`
+(`servePage`, para fuera de Vercel):
+
+| URL | Archivo |
+|---|---|
+| https://balosky.com/gemelo | `public/gemelo/index.html` |
+| https://balosky.com/gemelo/privacidad | `public/gemelo/privacidad.html` |
+| https://balosky.com/gemelo/privacy | `public/gemelo/privacy.html` |
+| https://balosky.com/gemelo/soporte | `public/gemelo/soporte.html` |
+| https://balosky.com/gemelo/descargar | `public/gemelo/Gemelo.dmg` (lo sube el dueño en cada versión del Mac) |
+
+Términos de uso: el EULA estándar de Apple
+(https://www.apple.com/legal/internet-services/itunes/dev/stdeula/). Soporte:
+`soporte@balosky.com`. Si cambiás una página en `docs/`, copiala también a
+`public/gemelo/`.
 
 ## Limitaciones conocidas
 
@@ -246,6 +304,7 @@ Política completa en [`docs/privacidad.html`](docs/privacidad.html) (en inglés
 - Las teclas sueltas con modificadores asumen la distribución US. El texto común, con tildes,
   ñ y emojis, se escribe tal cual en cualquier distribución.
 - Un dispositivo conectado a la vez.
+- Solo iPhone en la 1.0 (sin iPad).
 - Sin *forward secrecy* (ver «Modelo de seguridad»).
 - La interfaz está solo en español.
 - Sin el entitlement `user-assigned-device-name`, iOS da un nombre genérico («iPhone»), así
@@ -260,9 +319,11 @@ Shared/    Protocolo (mensajes, TLS-PSK), vinculación (código, enlace QR), PBK
            Llavero, transferencia de archivos, códigos de tecla, AppInfo
 Mac/       App de barra de menú: servidor, captura y codificador, inyección de eventos,
            aprobación de dispositivos, QR
-iOS/       App del iPhone/iPad: conexión, video, gestos, teclado, modo notebook,
-           archivos y bandeja, dictado, introducción, ayuda, Acerca de
+iOS/       App del iPhone: conexión, video, gestos, teclado, modo notebook,
+           archivos y bandeja, dictado, introducción, ayuda, Acerca de,
+           Gemelo Pro (Store.swift, PaywallView.swift, Gemelo.storekit)
 Tests/     Pruebas de Shared/ que corren en Linux (Docker)
-docs/      Páginas web (privacidad, soporte) y documentos de lanzamiento
+docs/      Páginas web (Gemelo, privacidad, soporte; se publican en public/gemelo/)
+           y documentos de lanzamiento
 scripts/   release-mac.sh y ExportOptions.plist
 ```

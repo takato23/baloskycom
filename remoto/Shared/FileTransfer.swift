@@ -11,7 +11,7 @@ enum FileTransfer {
     static let maxNameBytes = 200
 
     /// Cada lado numera sus envíos por su cuenta: los del Mac llevan el bit alto prendido y los del
-    /// iPhone/iPad no, así un id nunca se confunde con uno del otro lado (importa para los rechazos).
+    /// iPhone no, así un id nunca se confunde con uno del otro lado (importa para los rechazos).
     #if os(macOS)
     static let localIDFlag: UInt32 = 0x8000_0000
     #else

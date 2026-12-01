@@ -100,7 +100,7 @@ struct OnboardingView: View {
                         .frame(minHeight: 44)
                         .background(Color.white, in: Capsule())
                 }
-                Link(destination: AppInfo.macDownloadURL) {
+                Link(destination: AppInfo.landingURL) {
                     Text("Ver la página")
                         .font(.subheadline.weight(.semibold))
                         .padding(.horizontal, 14)

@@ -1,14 +1,18 @@
 import SwiftUI
+import StoreKit
 
-/// Versión, privacidad, soporte y descarga de la app para Mac.
+/// Versión, plan (Gemelo Pro), privacidad, soporte y descarga de la app para Mac.
 /// Sirve dentro de un NavigationStack (desde Ayuda) o en una hoja (`showsDoneButton`).
 struct AboutView: View {
     var showsDoneButton = false
 
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var store: Store
     @State private var showOnboarding = false
+    @State private var showPaywall = false
+    @State private var showManageSubscriptions = false
     /// Nombre que ve el Mac al aprobar este dispositivo (RemoteSession lo manda en el hello).
-    /// Sin él, iOS solo informa "iPhone" o "iPad".
+    /// Sin él, iOS solo informa "iPhone".
     @AppStorage("deviceName") private var deviceName = ""
 
     private var supportMailURL: URL {
@@ -17,6 +21,29 @@ struct AboutView: View {
         components.path = AppInfo.supportEmail
         components.queryItems = [URLQueryItem(name: "subject", value: "\(AppInfo.name) \(AppInfo.version)")]
         return components.url ?? URL(string: "mailto:\(AppInfo.supportEmail)")!
+    }
+
+    private var proName: String { "\(AppInfo.name) Pro" }
+
+    private var planDetail: String? {
+        switch store.activePlan {
+        case .lifetime:
+            return "Compra de por vida."
+        case .annual(let expires, let isTrial):
+            guard let expires else { return isTrial ? "Prueba gratis de la suscripción anual." : "Suscripción anual." }
+            let date = expires.formatted(date: .long, time: .omitted)
+            if isTrial {
+                return "Prueba gratis hasta el \(date); después se cobra la suscripción anual, salvo que la canceles."
+            }
+            return "Suscripción anual. Período actual hasta el \(date)."
+        case nil:
+            return nil
+        }
+    }
+
+    private var isSubscribed: Bool {
+        if case .annual = store.activePlan { return true }
+        return false
     }
 
     var body: some View {
@@ -38,12 +65,67 @@ struct AboutView: View {
             }
 
             Section {
+                if store.isPro {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label("\(proName): activo", systemImage: "checkmark.seal.fill")
+                            .font(.body.weight(.semibold))
+                        if let planDetail {
+                            Text(planDetail)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    if isSubscribed {
+                        Button {
+                            showManageSubscriptions = true
+                        } label: {
+                            Label("Administrar suscripción", systemImage: "creditcard")
+                        }
+                        Button {
+                            showPaywall = true
+                        } label: {
+                            Label("Pasar a De por vida", systemImage: "infinity")
+                        }
+                    }
+                } else {
+                    Button {
+                        showPaywall = true
+                    } label: {
+                        Label(store.annualFreeTrial != nil ? "Probá \(proName) gratis" : "Ver planes de \(proName)",
+                              systemImage: "sparkles")
+                    }
+                }
+                Button {
+                    Task { await store.restore() }
+                } label: {
+                    HStack {
+                        Label("Restaurar compras", systemImage: "arrow.clockwise")
+                        Spacer()
+                        if store.restoreInProgress { ProgressView() }
+                    }
+                }
+                .disabled(store.restoreInProgress)
+                Link(destination: AppInfo.termsURL) {
+                    Label("Términos de uso", systemImage: "doc.text")
+                }
+            } header: {
+                Text(proName)
+            } footer: {
+                if let message = store.lastError {
+                    Text(message)
+                } else {
+                    Text("Con \(proName) te conectás a tu Mac. La suscripción anual se renueva automáticamente; la podés cancelar en Ajustes › tu nombre › Suscripciones.")
+                }
+            }
+
+            Section {
                 Button {
                     showOnboarding = true
                 } label: {
                     Label("Ver la introducción", systemImage: "sparkles")
                 }
-                Link(destination: AppInfo.macDownloadURL) {
+                Link(destination: AppInfo.landingURL) {
                     Label("Descargar \(AppInfo.name) para Mac", systemImage: "desktopcomputer")
                 }
                 ShareLink(item: AppInfo.macDownloadURL,
@@ -100,6 +182,16 @@ struct AboutView: View {
         .sheet(isPresented: $showOnboarding) {
             OnboardingView { showOnboarding = false }
         }
+        .sheet(isPresented: $showPaywall) {
+            PaywallView()
+                .environmentObject(store)
+        }
+        .manageSubscriptionsSheet(isPresented: $showManageSubscriptions)
+        .onChange(of: showManageSubscriptions) { _, shown in
+            // Al volver de administrar (cancelar, cambiar de plan…), recalculamos el acceso.
+            if !shown { Task { await store.refreshEntitlements() } }
+        }
+        .onAppear { store.lastError = nil }
         .preferredColorScheme(.dark)
     }
 }

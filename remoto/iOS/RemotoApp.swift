@@ -4,12 +4,15 @@ import SwiftUI
 struct RemotoApp: App {
     @StateObject private var session = RemoteSession()
     @StateObject private var pairing = PairingCodeStore()
+    /// Compras (Gemelo Pro). Una sola instancia para toda la app.
+    @StateObject private var store = Store()
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environmentObject(session)
                 .environmentObject(pairing)
+                .environmentObject(store)
                 .preferredColorScheme(.dark)
         }
     }
@@ -55,6 +58,7 @@ final class PairingCodeStore: ObservableObject {
 struct RootView: View {
     @EnvironmentObject private var session: RemoteSession
     @EnvironmentObject private var pairing: PairingCodeStore
+    @EnvironmentObject private var store: Store
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("didOnboard") private var didOnboard = false
     @AppStorage("quality") private var qualityRaw = StreamQuality.medium.rawValue
@@ -66,6 +70,9 @@ struct RootView: View {
     /// Enlace confirmado: su código y dirección se guardan recién cuando la conexión funciona
     /// (un enlace falso o viejo no pisa los datos que sí andan).
     @State private var linkToSave: PairingLink?
+    /// Enlace ya confirmado que espera que Pro quede activo para conectarse.
+    @State private var linkAwaitingPro: PairingLink?
+    @State private var showPaywall = false
 
     /// La sesión sigue en pantalla mientras se reconecta sola.
     private var showsRemote: Bool {
@@ -89,7 +96,16 @@ struct RootView: View {
         .sheet(isPresented: $showOnboarding, onDismiss: { didOnboard = true }) {
             OnboardingView { showOnboarding = false }
         }
-        // remoteduo://pair?… (el QR del Mac, escaneado con la cámara).
+        // Sin Pro, el enlace confirmado espera acá: si la compra sale bien, se conecta solo al cerrar.
+        .sheet(isPresented: $showPaywall, onDismiss: {
+            let link = linkAwaitingPro
+            linkAwaitingPro = nil
+            if store.isPro, let link { connect(with: link) }
+        }) {
+            PaywallView(reason: "Para conectarte con tu Mac necesitás \(AppInfo.name) Pro.")
+                .environmentObject(store)
+        }
+        // gemelo://pair?… (el QR del Mac, escaneado con la cámara).
         .onOpenURL { url in openPairingLink(url) }
         .alert("¿Conectar con «\(pendingLink?.name ?? "Mac")»?",
                isPresented: Binding(get: { pendingLink != nil },
@@ -117,10 +133,35 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
-            case .active: session.resume()
+            case .active:
+                // Una suscripción puede vencer o renovarse con la app cerrada (eso no llega por
+                // Transaction.updates): primero se confirma el acceso y recién ahí se retoma la sesión.
+                Task {
+                    await store.refreshEntitlements()
+                    if store.isPro {
+                        session.resume()
+                    } else {
+                        endSessionWithoutPro()
+                    }
+                }
             case .background: session.setPaused(true)   // el Mac deja de mandar video
             default: break
             }
+        }
+        // Si se pierde el acceso (venció la prueba o la suscripción, reembolso…), se corta la sesión.
+        .onChange(of: store.isPro) { _, isPro in
+            if !isPro { endSessionWithoutPro() }
+        }
+    }
+
+    /// Sin Pro no se retoma ni se reconecta sola una sesión: se corta y se ofrecen los planes.
+    private func endSessionWithoutPro() {
+        switch session.state {
+        case .connected, .connecting, .reconnecting:
+            session.disconnect()
+            showPaywall = true
+        case .failed, .idle:
+            break
         }
     }
 
@@ -142,6 +183,19 @@ struct RootView: View {
 
     private func confirmPairingLink(_ link: PairingLink) {
         pendingLink = nil
+        Task {
+            // Sin Pro confirmado por StoreKit: primero los planes (sin cortar la sesión que pudiera estar abierta).
+            guard await store.checkedIsPro() else {
+                linkAwaitingPro = link
+                // Que la alerta termine de cerrarse antes de mostrar la hoja.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { showPaywall = true }
+                return
+            }
+            connect(with: link)
+        }
+    }
+
+    private func connect(with link: PairingLink) {
         switch session.state {
         case .connected, .connecting, .reconnecting:
             session.disconnect()

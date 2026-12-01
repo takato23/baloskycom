@@ -85,7 +85,7 @@ struct RemoteView: View {
     @State private var confirmDisconnect = false
     /// Al plegar el Duo: notebook → modo Mac, libro → mitad y mitad.
     @AppStorage("autoFoldLayout") private var autoFoldLayout = true
-    /// Modo elegido a mano (sirve en cualquier iPhone o iPad y en Split View).
+    /// Modo elegido a mano (sirve en cualquier iPhone).
     @AppStorage("manualLayout") private var manualLayoutRaw = LayoutMode.normal.rawValue
 
     var body: some View {

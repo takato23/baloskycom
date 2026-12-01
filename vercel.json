@@ -52,6 +52,29 @@
       "dest": "/reel.html"
     },
     {
+      "src": "/gemelo/?",
+      "dest": "/gemelo/index.html"
+    },
+    {
+      "src": "/gemelo/privacidad/?",
+      "dest": "/gemelo/privacidad.html"
+    },
+    {
+      "src": "/gemelo/privacy/?",
+      "dest": "/gemelo/privacy.html"
+    },
+    {
+      "src": "/gemelo/soporte/?",
+      "dest": "/gemelo/soporte.html"
+    },
+    {
+      "src": "/gemelo/descargar/?",
+      "status": 302,
+      "headers": {
+        "Location": "/gemelo/Gemelo.dmg"
+      }
+    },
+    {
       "src": "/api/(.*)",
       "dest": "/api/index"
     },
@@ -73,6 +96,10 @@
     {
       "src": "/videos/(.*)",
       "dest": "/api/index"
+    },
+    {
+      "src": "/gemelo/.*\\.dmg",
+      "status": 404
     },
     {
       "src": "/.*",

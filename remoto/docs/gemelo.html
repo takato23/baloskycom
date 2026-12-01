@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gemelo · Tu Mac en el bolsillo</title>
+<meta name="description" content="Gemelo: controlá tu propio Mac desde el iPhone. Pantalla en vivo, trackpad, teclado, dictado y archivos. Descargá gratis la app para Mac.">
+<link rel="canonical" href="https://balosky.com/gemelo">
+<style>
+  :root {
+    --bg: #ffffff; --fg: #111111; --muted: #5c5c5c; --line: #e6e6e6;
+    --card: #f6f6f4; --accent: #FA5D29; --on-accent: #ffffff;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0b0b0b; --fg: #f2f2f2; --muted: #a3a3a3; --line: #262626; --card: #161616; }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 17px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 40px 16px 72px; }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 24px; margin-bottom: 28px; }
+  .eyebrow { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin: 0 0 8px; }
+  h1 { font-size: clamp(28px, 6vw, 40px); line-height: 1.15; margin: 0 0 10px; letter-spacing: -0.02em; }
+  h2 { font-size: 22px; line-height: 1.3; margin: 40px 0 10px; letter-spacing: -0.01em; }
+  .muted { color: var(--muted); font-size: 15px; }
+  ul, ol { padding-left: 1.3em; }
+  li { margin: 6px 0; }
+  a { color: var(--accent); text-underline-offset: 2px; }
+  code { font: 15px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--card); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+  .button {
+    display: inline-block; background: var(--accent); color: var(--on-accent); text-decoration: none;
+    font-weight: 600; padding: 12px 20px; border-radius: 999px; margin: 8px 8px 0 0;
+  }
+  .button.secondary { background: var(--card); color: var(--fg); }
+  .card { background: var(--card); border-radius: 16px; padding: 16px 20px; margin: 12px 0; }
+  .card p { margin: 6px 0; }
+  details { border-bottom: 1px solid var(--line); padding: 12px 0; }
+  details[open] { padding-bottom: 16px; }
+  summary { cursor: pointer; font-weight: 600; list-style-position: outside; }
+  details p, details ul, details ol { margin: 8px 0 0; }
+  footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line); }
+  nav.toc { font-size: 15px; }
+  nav.toc a { margin-right: 14px; white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Para iPhone y Mac</p>
+    <h1><span class="app">Gemelo</span>: tu Mac en el bolsillo</h1>
+    <p>Controlá tu propio Mac desde el iPhone: ves la pantalla en vivo y lo manejás con trackpad, teclado, dictado y gestos, y pasás archivos de un lado al otro. La conexión va directo entre tus dispositivos, sin cuentas ni servidores nuestros.</p>
+    <!-- El DMG notarizado va en public/gemelo/Gemelo.dmg; /gemelo/descargar apunta ahí (ver release-checklist.md). -->
+    <a class="button" href="/gemelo/descargar" download="Gemelo.dmg">Descargar para Mac (gratis)</a>
+    <a class="button secondary" href="/gemelo/soporte">Ayuda</a>
+    <!-- Cuando la app de iOS esté publicada, agregá acá el link del App Store:
+    <a class="button secondary" href="https://apps.apple.com/app/idXXXXXXXXXX">Gemelo en el App Store</a> -->
+  </header>
+
+  <h2>Qué necesitás</h2>
+  <ul>
+    <li><strong>iPhone</strong> con iOS 17 o posterior, con la app <span class="app">Gemelo</span> del App Store.</li>
+    <li><strong>Mac</strong> con macOS 14 Sonoma o posterior, con <span class="app">Gemelo</span> para Mac (gratis, en esta página).</li>
+    <li>Los dos en la misma red Wi‑Fi, o los dos con tu propia VPN (por ejemplo, Tailscale) para usarlo desde fuera de casa.</li>
+  </ul>
+
+  <h2>Cómo empezar</h2>
+  <ol>
+    <li>En el Mac, tocá <strong>Descargar para Mac</strong>, abrí el archivo y arrastrá <span class="app">Gemelo</span> a la carpeta Aplicaciones.</li>
+    <li>Abrí la app desde Aplicaciones. Queda un ícono en la barra de menú.</li>
+    <li>En la ventana de la app, tocá <em>Permitir</em> en <strong>Grabación de pantalla</strong> (para mandar la imagen) y en <strong>Accesibilidad</strong> (para el mouse y el teclado), y activá <span class="app">Gemelo</span> en Ajustes del Sistema. Después de Grabación de pantalla, tocá <em>Reabrir</em>.</li>
+    <li>En el iPhone, escaneá con la Cámara el QR que muestra el Mac, o elegí tu Mac en la lista y escribí el código.</li>
+    <li>La primera vez, tocá <strong>Permitir</strong> en el Mac.</li>
+  </ol>
+
+  <h2>Gemelo Pro</h2>
+  <div class="card">
+    <p>La app del Mac es gratis. En el iPhone, para conectarte a tu Mac necesitás <strong>Gemelo Pro</strong>, que se compra dentro de la app:</p>
+    <ul>
+      <li><strong>Suscripción anual</strong>, con <strong>7 días de prueba gratis</strong> si es tu primera vez. Se renueva sola cada año hasta que la canceles.</li>
+      <li><strong>De por vida:</strong> un solo pago, sin renovaciones.</li>
+    </ul>
+    <p class="muted">Ves el precio en tu moneda antes de confirmar. El pago lo procesa Apple con tu cuenta de Apple. La suscripción se administra y se cancela en Ajustes del iPhone › tu nombre › Suscripciones, al menos 24 horas antes de que termine el período (o la prueba) para que no se renueve. <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" rel="noopener">Términos de uso (EULA)</a>.</p>
+  </div>
+
+  <div class="card">
+    <p><strong>Privacidad:</strong> no juntamos ningún dato. La pantalla, lo que escribís y los archivos viajan solo entre tus dispositivos, cifrados con TLS. <a href="/gemelo/privacidad">Política de privacidad</a>.</p>
+  </div>
+
+  <footer class="muted">
+    <p><a href="/gemelo/soporte">Soporte</a> · <a href="/gemelo/privacidad">Política de privacidad</a> · <a href="/gemelo/privacy">Privacy Policy</a> · <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" rel="noopener">Términos de uso</a> · <a href="mailto:soporte@balosky.com">soporte@balosky.com</a></p>
+    <p>© 2026 Santiago Balosky. <span class="app">Gemelo</span> no está afiliada a Apple Inc. Mac e iPhone son marcas de Apple Inc.</p>
+  </footer>
+</main>
+<script>
+  // Para renombrar la app, cambiá solo esta línea (y el texto de respaldo, para quien no tenga JavaScript).
+  var APP_NAME = "Gemelo";
+  document.querySelectorAll(".app").forEach(function (el) { el.textContent = APP_NAME; });
+  document.title = APP_NAME + " · Tu Mac en el bolsillo";
+</script>
+</body>
+</html>

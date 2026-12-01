@@ -35,12 +35,10 @@ extension GeometryProxy {
     }
 }
 
-/// Cómo nombrar a este dispositivo en los textos ("iPhone" o "iPad").
-@MainActor
+/// Cómo nombrar a este dispositivo en los textos. La app es solo para iPhone
+/// (en iPad corre como app de iPhone), así que siempre es "iPhone".
 enum DeviceNoun {
-    static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
-    /// "iPhone" o "iPad".
-    static var name: String { isPad ? "iPad" : "iPhone" }
+    static let name = "iPhone"
     /// Símbolo SF del dispositivo.
-    static var symbol: String { isPad ? "ipad" : "iphone" }
+    static let symbol = "iphone"
 }

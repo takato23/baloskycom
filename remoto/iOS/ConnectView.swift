@@ -74,6 +74,7 @@ final class HostBrowser: ObservableObject {
 struct ConnectView: View {
     @EnvironmentObject private var session: RemoteSession
     @EnvironmentObject private var pairing: PairingCodeStore
+    @EnvironmentObject private var store: Store
     @StateObject private var browser = HostBrowser()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
@@ -83,6 +84,9 @@ struct ConnectView: View {
     @State private var showHelp = false
     @State private var searchTimedOut = false
     @State private var confirmForget = false
+    @State private var showPaywall = false
+    /// Se tocó Conectar sin Pro: si la compra sale bien, se conecta solo al cerrar los planes.
+    @State private var connectAfterPurchase = false
     @FocusState private var focusedField: Field?
 
     private enum Field { case code, host }
@@ -145,6 +149,14 @@ struct ConnectView: View {
         }
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showHelp) { HelpView() }
+        .sheet(isPresented: $showPaywall, onDismiss: {
+            let shouldConnect = connectAfterPurchase
+            connectAfterPurchase = false
+            if shouldConnect, store.isPro, canConnect { startConnection() }
+        }) {
+            PaywallView(reason: "Para conectarte con tu Mac necesitás \(AppInfo.name) Pro.")
+                .environmentObject(store)
+        }
         .onAppear { browser.start() }
         .onDisappear { browser.stop() }
         .task {
@@ -358,7 +370,7 @@ struct ConnectView: View {
                        text: "También podés escribir la dirección del Mac acá abajo.")
             }
             HStack(spacing: 10) {
-                Link(destination: AppInfo.macDownloadURL) {
+                Link(destination: AppInfo.landingURL) {
                     Text("Descargar para Mac")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.black)
@@ -423,8 +435,21 @@ struct ConnectView: View {
         )
     }
 
+    /// Conectar es lo único que pide Pro: explorar la app, la ayuda y la bandeja es libre.
     private func connect() {
         focusedField = nil
+        Task {
+            // La pista guardada de "era Pro" no alcanza: StoreKit tiene que confirmarlo.
+            guard await store.checkedIsPro() else {
+                connectAfterPurchase = true
+                showPaywall = true
+                return
+            }
+            startConnection()
+        }
+    }
+
+    private func startConnection() {
         let code = pairing.code
         if selectedID == Self.manualID {
             guard let endpoint = Self.endpoint(from: host) else { return }

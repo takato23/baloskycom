@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Soporte · Remote Duo</title>
-<meta name="description" content="Ayuda de Remote Duo: requisitos, cómo instalar la app para Mac, cómo vincular tu iPhone o iPad y solución de problemas.">
+<title>Soporte · Gemelo</title>
+<meta name="description" content="Ayuda de Gemelo: requisitos, cómo instalar la app para Mac, cómo vincular tu iPhone, suscripción y compras, y solución de problemas.">
 <style>
   :root {
     --bg: #ffffff; --fg: #111111; --muted: #5c5c5c; --line: #e6e6e6;
@@ -50,37 +50,87 @@
 <main>
   <header>
     <p class="eyebrow">Soporte</p>
-    <h1>Ayuda de <span class="app">Remote Duo</span></h1>
-    <p>Controlá tu propio Mac desde el iPhone o el iPad: ves la pantalla en vivo y usás trackpad, teclado, dictado y archivos.</p>
-    <a class="button" href="https://balosky.com/remoteduo">Descargar para Mac (gratis)</a>
+    <h1>Ayuda de <span class="app">Gemelo</span></h1>
+    <p>Controlá tu propio Mac desde el iPhone: ves la pantalla en vivo y usás trackpad, teclado, dictado y archivos.</p>
+    <a class="button" href="/gemelo/descargar" download="Gemelo.dmg">Descargar para Mac (gratis)</a>
     <a class="button secondary" href="mailto:soporte@balosky.com">Escribinos</a>
     <nav class="toc" aria-label="En esta página">
-      <p class="muted"><a href="#requisitos">Requisitos</a><a href="#empezar">Cómo empezar</a><a href="#preguntas">Preguntas frecuentes</a><a href="#problemas">Problemas</a><a href="#contacto">Contacto</a></p>
+      <p class="muted"><a href="#requisitos">Requisitos</a><a href="#empezar">Cómo empezar</a><a href="#suscripcion">Suscripción</a><a href="#preguntas">Preguntas frecuentes</a><a href="#problemas">Problemas</a><a href="#contacto">Contacto</a></p>
     </nav>
   </header>
 
   <h2 id="requisitos">Requisitos</h2>
   <ul>
-    <li><strong>iPhone o iPad</strong> con iOS o iPadOS 17 o posterior, con <span class="app">Remote Duo</span> instalada desde el App Store.</li>
-    <li><strong>Mac</strong> con macOS 14 Sonoma o posterior, con <span class="app">Remote Duo</span> para Mac (gratis): <a href="https://balosky.com/remoteduo">balosky.com/remoteduo</a>.</li>
+    <li><strong>iPhone</strong> con iOS 17 o posterior, con <span class="app">Gemelo</span> instalada desde el App Store.</li>
+    <li><strong>Mac</strong> con macOS 14 Sonoma o posterior, con <span class="app">Gemelo</span> para Mac (gratis): <a href="https://balosky.com/gemelo">balosky.com/gemelo</a>.</li>
     <li>Los dos en la <strong>misma red Wi‑Fi</strong>. Para usarlo desde otro lugar, una VPN propia como <a href="https://tailscale.com" rel="noopener">Tailscale</a> en los dos dispositivos.</li>
     <li>El Mac tiene que estar <strong>encendido y con la sesión desbloqueada</strong>.</li>
+    <li><strong>Gemelo Pro</strong> en el iPhone: suscripción anual (con 7 días de prueba gratis) o compra de por vida. Ver <a href="#suscripcion">Suscripción</a>.</li>
   </ul>
 
   <h2 id="empezar">Cómo empezar</h2>
   <ol>
-    <li><strong>Instalá la app en el Mac.</strong> Abrí <a href="https://balosky.com/remoteduo">balosky.com/remoteduo</a> en el Mac, descargá el archivo .dmg, abrilo y arrastrá <span class="app">Remote Duo</span> a Aplicaciones. Después abrila desde Aplicaciones.</li>
-    <li><strong>Dale los permisos.</strong> En la ventana de la app tocá <em>Permitir</em> en <em>Grabación de pantalla</em> y en <em>Accesibilidad</em>, y activá <span class="app">Remote Duo</span> en Ajustes del Sistema. Después de activar Grabación de pantalla, tocá <em>Reabrir</em>: macOS aplica ese permiso recién cuando la app se vuelve a abrir.</li>
+    <li><strong>Instalá la app en el Mac.</strong> Abrí <a href="https://balosky.com/gemelo">balosky.com/gemelo</a> en el Mac, descargá el archivo .dmg, abrilo y arrastrá <span class="app">Gemelo</span> a Aplicaciones. Después abrila desde Aplicaciones.</li>
+    <li><strong>Dale los permisos.</strong> En la ventana de la app tocá <em>Permitir</em> en <em>Grabación de pantalla</em> y en <em>Accesibilidad</em>, y activá <span class="app">Gemelo</span> en Ajustes del Sistema. Después de activar Grabación de pantalla, tocá <em>Reabrir</em>: macOS aplica ese permiso recién cuando la app se vuelve a abrir.</li>
     <li><strong>Recomendado:</strong> activá <em>Abrir al iniciar sesión</em> en la app del Mac, así siempre está lista.</li>
-    <li><strong>Vinculá tu iPhone o iPad.</strong> Tenés dos formas:
+    <li><strong>Vinculá tu iPhone.</strong> Tenés dos formas:
       <ul>
-        <li><strong>QR:</strong> en el Mac, tocá <em>Mostrar código</em> y apuntá la cámara del iPhone al código QR. Se abre <span class="app">Remote Duo</span> y se conecta sola.</li>
+        <li><strong>QR:</strong> en el Mac, tocá <em>Mostrar código</em> y apuntá la cámara del iPhone al código QR. Se abre <span class="app">Gemelo</span> con los datos de tu Mac (si todavía no activaste Gemelo Pro, primero te lo ofrece).</li>
         <li><strong>Lista y código:</strong> abrí la app en el iPhone, elegí tu Mac en <em>En esta red Wi‑Fi</em> y escribí el código de 12 caracteres que muestra el Mac (por ejemplo <code>ABCD-EFGH-JKMN</code>).</li>
       </ul>
     </li>
+    <li><strong>Activá Gemelo Pro.</strong> La primera vez que te conectás, el iPhone te ofrece la prueba gratis de 7 días de la suscripción anual o la compra de por vida. Después sigue la conexión.</li>
     <li><strong>Aprobá el dispositivo en el Mac.</strong> La primera vez, el Mac muestra «<em>tu iPhone</em> quiere controlar este Mac». Tocá <em>Permitir</em>. Después ya queda autorizado, y lo ves en <em>Dispositivos aprobados</em>.</li>
   </ol>
   <p class="muted">La primera vez que la abrís, iOS te pide permiso de <em>Red local</em>. Aceptalo: sin ese permiso la app no encuentra tu Mac.</p>
+
+  <h2 id="suscripcion">Suscripción y compras</h2>
+
+  <details>
+    <summary>¿Qué es Gemelo Pro y cuánto cuesta?</summary>
+    <p>La app del Mac es gratis y la del iPhone se descarga gratis. Para conectarte a tu Mac desde el iPhone necesitás <strong>Gemelo Pro</strong>, que tiene dos opciones:</p>
+    <ul>
+      <li><strong>Anual:</strong> suscripción que se renueva sola cada año. Si nunca la usaste, empieza con <strong>7 días gratis</strong>.</li>
+      <li><strong>De por vida:</strong> un solo pago, sin renovaciones.</li>
+    </ul>
+    <p>El precio en tu moneda aparece en la app antes de confirmar. El cobro lo hace Apple a tu cuenta de Apple.</p>
+  </details>
+
+  <details>
+    <summary>¿Cómo funciona la prueba gratis?</summary>
+    <p>Durante 7 días usás Gemelo Pro sin pagar. Si no la cancelás <strong>al menos 24 horas antes</strong> de que termine, se cobra el primer año y la suscripción sigue renovándose cada año. La prueba gratis se puede usar una sola vez por cuenta de Apple.</p>
+  </details>
+
+  <details>
+    <summary>¿Cómo cancelo o cambio la suscripción?</summary>
+    <ol>
+      <li>En el iPhone, abrí <strong>Ajustes</strong> y tocá tu nombre.</li>
+      <li>Tocá <strong>Suscripciones</strong> y elegí <span class="app">Gemelo</span>.</li>
+      <li>Tocá <strong>Cancelar suscripción</strong> (o <em>Cancelar prueba gratuita</em>).</li>
+    </ol>
+    <p>También podés hacerlo desde <em>Acerca de</em> › <em>Administrar suscripción</em> en <span class="app">Gemelo</span>, o desde la app App Store › tu foto › Suscripciones. Cancelala al menos 24 horas antes del final del período para que no se renueve. Seguís teniendo Gemelo Pro hasta el final del período que ya pagaste (o de la prueba). Borrar la app <strong>no</strong> cancela la suscripción.</p>
+  </details>
+
+  <details>
+    <summary>Ya pagué y la app me vuelve a pedir que compre</summary>
+    <ul>
+      <li>En <em>Acerca de</em> (o en la pantalla de Gemelo Pro), tocá <strong>Restaurar compras</strong>. Recupera la suscripción o la compra de por vida en un iPhone nuevo, después de reinstalar o si la app no la detecta.</li>
+      <li>Fijate que el iPhone use la misma cuenta de Apple con la que compraste (Ajustes › tu nombre).</li>
+      <li>Si la suscripción venció o un pago no pasó, revisalo en Ajustes › tu nombre › Suscripciones.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>Compré la versión de por vida durante la prueba: ¿me van a cobrar la suscripción?</summary>
+    <p>La compra de por vida no cancela la suscripción sola. Cancelala en Ajustes › tu nombre › Suscripciones antes de que termine la prueba, así no se cobra. Gemelo Pro te queda igual, para siempre.</p>
+  </details>
+
+  <details>
+    <summary>¿Cómo pido un reembolso?</summary>
+    <p>Los reembolsos los decide Apple, no nosotros. Pedilo en <a href="https://reportaproblem.apple.com" rel="noopener">reportaproblem.apple.com</a> con la cuenta de Apple con la que compraste. Si tenés dudas, escribinos.</p>
+  </details>
+
+  <p class="muted">Compras sujetas a los <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" rel="noopener">Términos de uso (EULA estándar de Apple)</a> y a nuestra <a href="/gemelo/privacidad">política de privacidad</a>.</p>
 
   <h2 id="preguntas">Preguntas frecuentes</h2>
 
@@ -92,13 +142,13 @@
   <details>
     <summary>¿Para qué son los permisos que pide?</summary>
     <ul>
-      <li><strong>Grabación de pantalla (Mac):</strong> para mandar la imagen de tu pantalla al iPhone o iPad.</li>
+      <li><strong>Grabación de pantalla (Mac):</strong> para mandar la imagen de tu pantalla al iPhone.</li>
       <li><strong>Accesibilidad (Mac):</strong> para mover el mouse, hacer clic y escribir.</li>
-      <li><strong>Red local (iPhone, iPad y Mac):</strong> para que se encuentren en tu Wi‑Fi.</li>
-      <li><strong>Micrófono y Reconocimiento de voz (iPhone o iPad):</strong> solo para «Habla para escribir».</li>
+      <li><strong>Red local (iPhone y Mac):</strong> para que se encuentren en tu Wi‑Fi.</li>
+      <li><strong>Micrófono y Reconocimiento de voz (iPhone):</strong> solo para «Habla para escribir».</li>
       <li><strong>Carpeta Descargas (Mac):</strong> para guardar los archivos que le mandás.</li>
     </ul>
-    <p>Más detalles en la <a href="/remoteduo/privacidad">política de privacidad</a>.</p>
+    <p>Más detalles en la <a href="/gemelo/privacidad">política de privacidad</a>.</p>
   </details>
 
   <details>
@@ -109,7 +159,7 @@
   <details>
     <summary>¿Cómo lo uso fuera de casa? (Tailscale)</summary>
     <ol>
-      <li>Instalá <a href="https://tailscale.com" rel="noopener">Tailscale</a> en el Mac y en el iPhone o iPad, e iniciá sesión con la misma cuenta en los dos.</li>
+      <li>Instalá <a href="https://tailscale.com" rel="noopener">Tailscale</a> en el Mac y en el iPhone, e iniciá sesión con la misma cuenta en los dos.</li>
       <li>En la app del Mac, en <em>Direcciones</em>, buscá la que dice <em>Tailscale</em> (empieza con <code>100.</code>).</li>
       <li>En el iPhone, en <em>Con la dirección</em>, escribí esa IP (o el nombre MagicDNS del Mac) y el código.</li>
     </ol>
@@ -121,7 +171,7 @@
     <ul>
       <li><strong>Ahorro:</strong> 1280 px, 30 cuadros por segundo. Gasta menos batería y datos. Ideal con datos móviles.</li>
       <li><strong>Normal:</strong> 1680 px, 60 cuadros por segundo. La recomendada en Wi‑Fi.</li>
-      <li><strong>Alta:</strong> 2560 px, 60 cuadros por segundo. Para iPad o Wi‑Fi muy buena.</li>
+      <li><strong>Alta:</strong> 2560 px, 60 cuadros por segundo. Para Wi‑Fi muy buena y pantallas grandes, como la interna de un iPhone plegable.</li>
     </ul>
     <p>Si la red no da abasto, el Mac baja la calidad solo y la vuelve a subir cuando mejora.</p>
   </details>
@@ -129,8 +179,8 @@
   <details>
     <summary>¿Dónde quedan los archivos que paso?</summary>
     <ul>
-      <li><strong>Del iPhone al Mac:</strong> en Descargas › <span class="app">Remote Duo</span>. Si los soltás sobre una carpeta, el escritorio o un mail, también se pegan ahí.</li>
-      <li><strong>Del Mac al iPhone:</strong> en la bandeja de la app, que también ves en Archivos › En mi iPhone › <span class="app">Remote Duo</span> › Bandeja. Las carpetas llegan como .zip.</li>
+      <li><strong>Del iPhone al Mac:</strong> en Descargas › <span class="app">Gemelo</span>. Si los soltás sobre una carpeta, el escritorio o un mail, también se pegan ahí.</li>
+      <li><strong>Del Mac al iPhone:</strong> en la bandeja de la app, que también ves en Archivos › En mi iPhone › <span class="app">Gemelo</span> › Bandeja. Las carpetas llegan como .zip.</li>
     </ul>
   </details>
 
@@ -151,7 +201,7 @@
     <ul>
       <li>Fijate que la app del Mac esté abierta (ícono de pantalla en la barra de menú).</li>
       <li>Los dos tienen que estar en la misma red Wi‑Fi. Las redes de invitados o de hoteles suelen bloquear que los dispositivos se vean entre sí.</li>
-      <li>En el iPhone: Ajustes › Privacidad y seguridad › Red local › activá <span class="app">Remote Duo</span>.</li>
+      <li>En el iPhone: Ajustes › Privacidad y seguridad › Red local › activá <span class="app">Gemelo</span>.</li>
       <li>Probá con el QR o escribí a mano la dirección que muestra el Mac en <em>Direcciones</em>.</li>
     </ul>
   </details>
@@ -163,13 +213,13 @@
 
   <details>
     <summary>Se queda en «Aceptá la conexión en tu Mac»</summary>
-    <p>En el Mac apareció un aviso para aprobar el dispositivo. Si no lo ves, hacé clic en el ícono de <span class="app">Remote Duo</span> en la barra de menú y tocá <em>Permitir</em>. Si alguien tocó <em>Rechazar</em>, esperá un minuto y volvé a conectarte para que aparezca de nuevo.</p>
+    <p>En el Mac apareció un aviso para aprobar el dispositivo. Si no lo ves, hacé clic en el ícono de <span class="app">Gemelo</span> en la barra de menú y tocá <em>Permitir</em>. Si alguien tocó <em>Rechazar</em>, esperá un minuto y volvé a conectarte para que aparezca de nuevo.</p>
   </details>
 
   <details>
     <summary>La pantalla queda negra o congelada</summary>
     <ul>
-      <li>En el Mac, revisá Ajustes del Sistema › Privacidad y seguridad › Grabación de pantalla y audio del sistema, y que <span class="app">Remote Duo</span> esté activada. Después cerrá y volvé a abrir la app del Mac.</li>
+      <li>En el Mac, revisá Ajustes del Sistema › Privacidad y seguridad › Grabación de pantalla y audio del sistema, y que <span class="app">Gemelo</span> esté activada. Después cerrá y volvé a abrir la app del Mac.</li>
       <li>Si macOS pidió volver a confirmar el permiso, aceptalo en el Mac.</li>
       <li>Con el Mac bloqueado o en la pantalla de inicio de sesión, macOS no deja capturar la pantalla. Desbloquealo.</li>
     </ul>
@@ -177,7 +227,7 @@
 
   <details>
     <summary>Veo la pantalla pero el mouse y el teclado no hacen nada</summary>
-    <p>Falta el permiso de Accesibilidad. En el Mac: Ajustes del Sistema › Privacidad y seguridad › Accesibilidad, activá <span class="app">Remote Duo</span>. Si ya estaba activada, desactivala y volvela a activar, sobre todo después de actualizar la app.</p>
+    <p>Falta el permiso de Accesibilidad. En el Mac: Ajustes del Sistema › Privacidad y seguridad › Accesibilidad, activá <span class="app">Gemelo</span>. Si ya estaba activada, desactivala y volvela a activar, sobre todo después de actualizar la app.</p>
   </details>
 
   <details>
@@ -191,7 +241,7 @@
 
   <details>
     <summary>El dictado no funciona</summary>
-    <p>En el iPhone: Ajustes › <span class="app">Remote Duo</span>, activá Micrófono y Reconocimiento de voz. Si tu iPhone no puede reconocer el idioma sin conexión, el dictado necesita internet.</p>
+    <p>En el iPhone: Ajustes › <span class="app">Gemelo</span>, activá Micrófono y Reconocimiento de voz. Si tu iPhone no puede reconocer el idioma sin conexión, el dictado necesita internet.</p>
   </details>
 
   <details>
@@ -209,18 +259,18 @@
 
   <h2 id="contacto">Contacto</h2>
   <div class="card">
-    <p>Escribinos a <a href="mailto:soporte@balosky.com">soporte@balosky.com</a>. Contanos qué modelo de iPhone o iPad y de Mac tenés, las versiones de iOS y macOS, y la versión de la app (en el iPhone, en <em>Acerca de</em>).</p>
+    <p>Escribinos a <a href="mailto:soporte@balosky.com">soporte@balosky.com</a>. Contanos qué modelo de iPhone y de Mac tenés, las versiones de iOS y macOS, y la versión de la app (en el iPhone, en <em>Acerca de</em>).</p>
     <p class="muted">Respondemos en español o en inglés, normalmente en pocos días hábiles.</p>
   </div>
 
   <footer class="muted">
-    <p><a href="/remoteduo/privacidad">Política de privacidad</a> · <a href="/remoteduo/privacy">Privacy Policy</a></p>
-    <p>© 2026 Santiago Balosky. <span class="app">Remote Duo</span> no está afiliada a Apple Inc. Mac, iPhone e iPad son marcas de Apple Inc.</p>
+    <p><a href="/gemelo">Gemelo</a> · <a href="/gemelo/privacidad">Política de privacidad</a> · <a href="/gemelo/privacy">Privacy Policy</a> · <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" rel="noopener">Términos de uso</a></p>
+    <p>© 2026 Santiago Balosky. <span class="app">Gemelo</span> no está afiliada a Apple Inc. Mac e iPhone son marcas de Apple Inc.</p>
   </footer>
 </main>
 <script>
   // Para renombrar la app, cambiá solo esta línea (y el texto de respaldo, para quien no tenga JavaScript).
-  var APP_NAME = "Remote Duo";
+  var APP_NAME = "Gemelo";
   document.querySelectorAll(".app").forEach(function (el) { el.textContent = APP_NAME; });
   document.title = "Soporte · " + APP_NAME;
 </script>

@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Gemelo — tu Mac, en tu iPhone</title>
+  <meta name="description" content="Gemelo: controlá tu propio Mac desde el iPhone. Pantalla en vivo, trackpad, teclado, dictado, archivos y portapapeles compartido, directo entre tus dispositivos. Descargá gratis la app para Mac." />
+  <link rel="canonical" href="https://balosky.com/gemelo" />
+  <meta name="theme-color" content="#f6f5fb" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0d0d14" media="(prefers-color-scheme: dark)" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" type="image/png" sizes="180x180" href="/gemelo/apple-touch-icon.png" />
+  <link rel="apple-touch-icon" href="/gemelo/apple-touch-icon.png" />
+  <!-- TODO: cuando la app de iOS esté publicada, activá el banner inteligente de Safari con su ID real:
+  <meta name="apple-itunes-app" content="app-id=XXXXXXXXXX" /> -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Balosky" />
+  <meta property="og:locale" content="es_AR" />
+  <meta property="og:title" content="Gemelo — tu Mac, en tu iPhone" />
+  <meta property="og:description" content="Pantalla en vivo, trackpad, teclado, dictado y archivos. Directo entre tus dispositivos, sin cuentas ni servidores nuestros." />
+  <meta property="og:url" content="https://balosky.com/gemelo" />
+  <meta property="og:image" content="https://balosky.com/gemelo/icon.png" />
+  <meta name="twitter:card" content="summary" />
+  <script defer data-domain="balosky.com" src="https://plausible.io/js/script.tagged-events.outbound-links.js"></script>
+  <script defer src="/static-analytics.js"></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f5fb; --surface: #ffffff; --ink: #121218; --muted: #5d5d6b; --line: rgba(18,18,24,.12);
+      --brand: #5b3df0; --brand-ink: #ffffff; --link: #4b2fd6; --hinge: #f5b23a;
+      --grad: linear-gradient(135deg, #7b60ff 0%, #ae4eff 100%);
+      --radius: 20px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d0d14; --surface: #171722; --ink: #f2f2f7; --muted: #a4a4b5; --line: rgba(255,255,255,.12);
+        --brand: #6a4cf5; --brand-ink: #ffffff; --link: #b8a6ff;
+      }
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink);
+      font: 17px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    a { color: var(--link); text-underline-offset: 3px; }
+    a:focus-visible, summary:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; border-radius: 8px; }
+    .skip { position: absolute; left: -9999px; top: 8px; background: var(--surface); color: var(--ink); padding: 8px 12px; border-radius: 8px; z-index: 10; }
+    .skip:focus { left: 16px; }
+    .wrap { width: 100%; max-width: 960px; margin: 0 auto; padding: 0 16px; }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; }
+    .top a.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 700; letter-spacing: -.01em; }
+    .top a.brand img { border-radius: 9px; }
+    .top nav a { color: var(--muted); text-decoration: none; font-size: 15px; margin-left: 14px; }
+    .top nav a:hover { color: var(--ink); }
+
+    .hero { padding: 32px 0 40px; text-align: center; }
+    .hero .icon { width: 104px; height: 104px; border-radius: 24px; box-shadow: 0 18px 40px rgba(91,61,240,.28); }
+    .hero h1 { font-size: clamp(34px, 8.5vw, 64px); line-height: 1.04; letter-spacing: -.035em; margin: 22px 0 14px; font-weight: 800; }
+    .hero h1 .name { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero .lede { color: var(--muted); font-size: clamp(17px, 2.6vw, 20px); max-width: 620px; margin: 0 auto 26px; }
+    .cta { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px;
+      padding: 14px 26px; border-radius: 999px; font-weight: 700; font-size: 18px; text-decoration: none;
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    @media (prefers-reduced-motion: reduce) { .btn { transition: none; } .btn:hover { transform: none; } }
+    .btn-primary { background: var(--brand); color: var(--brand-ink); box-shadow: 0 10px 28px rgba(91,61,240,.32); width: 100%; max-width: 380px; }
+    .btn-store { background: var(--ink); color: var(--bg); font-size: 16px; min-height: 46px; padding: 10px 22px; }
+    .btn svg { flex: none; }
+    .fine { color: var(--muted); font-size: 14px; margin: 0; }
+    .hint { color: var(--muted); font-size: 14px; margin: 4px 0 0; }
+
+    section { padding: 36px 0; border-top: 1px solid var(--line); }
+    h2 { font-size: clamp(26px, 5vw, 36px); line-height: 1.15; letter-spacing: -.025em; margin: 0 0 8px; }
+    .sub { color: var(--muted); margin: 0 0 22px; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 620px) { .grid { grid-template-columns: 1fr 1fr; } }
+    @media (min-width: 880px) { .grid.three { grid-template-columns: 1fr 1fr 1fr; } }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+    .card h3 { font-size: 18px; margin: 0 0 4px; letter-spacing: -.01em; }
+    .card p { margin: 0; color: var(--muted); font-size: 16px; }
+    .card .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--grad); margin-right: 8px; vertical-align: 1px; }
+    .req { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+    @media (min-width: 620px) { .req { grid-template-columns: 1fr 1fr; } }
+    .req li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+    .req strong { display: block; font-size: 18px; }
+    .req span { color: var(--muted); font-size: 16px; }
+    ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0; display: grid; gap: 12px; }
+    @media (min-width: 880px) { ol.steps { grid-template-columns: 1fr 1fr 1fr; } }
+    ol.steps li { counter-increment: s; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+    ol.steps li::before {
+      content: counter(s); display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;
+      border-radius: 50%; background: var(--brand); color: #fff; font-weight: 800; margin-bottom: 10px;
+    }
+    ol.steps h3 { font-size: 18px; margin: 0 0 4px; }
+    ol.steps p { margin: 0; color: var(--muted); font-size: 16px; }
+    .pro { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; position: relative; overflow: hidden; }
+    .pro::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--hinge); }
+    .pro ul { margin: 10px 0; padding-left: 1.2em; }
+    .pro li { margin: 6px 0; }
+    details { border-bottom: 1px solid var(--line); padding: 14px 0; }
+    details:first-of-type { border-top: 1px solid var(--line); }
+    summary { cursor: pointer; font-weight: 650; list-style-position: outside; }
+    details p, details ul { margin: 8px 0 0; color: var(--muted); }
+    .final { text-align: center; }
+    footer { border-top: 1px solid var(--line); padding: 28px 0 48px; color: var(--muted); font-size: 15px; }
+    footer nav { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 12px; }
+    footer p { margin: 6px 0; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="/gemelo" aria-label="Gemelo, inicio"><img src="/gemelo/apple-touch-icon.png" width="32" height="32" alt="" /> Gemelo</a>
+      <nav aria-label="Secciones">
+        <a href="#como-empezar">Cómo empezar</a>
+        <a href="/gemelo/soporte">Ayuda</a>
+      </nav>
+    </header>
+  </div>
+
+  <main id="contenido">
+    <div class="wrap">
+      <section class="hero" style="border-top:0" aria-labelledby="titulo">
+        <img class="icon" src="/gemelo/apple-touch-icon.png" width="104" height="104" alt="Ícono de Gemelo" />
+        <h1 id="titulo"><span class="name">Gemelo</span> — tu Mac, en tu iPhone</h1>
+        <p class="lede">Mirá la pantalla de tu propio Mac en vivo y manejalo con trackpad, teclado, gestos y dictado. Pasá archivos y compartí el portapapeles. Todo va directo entre tus dispositivos, sin cuentas ni servidores nuestros en el medio.</p>
+        <div class="cta">
+          <a class="btn btn-primary plausible-event-name=Gemelo+Descarga+Mac" href="/gemelo/descargar">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            Descargar Gemelo para Mac
+          </a>
+          <p class="fine">gratis · macOS 14 o posterior · firmada por el desarrollador y notarizada por Apple</p>
+          <!-- TODO: reemplazar el href por el link real del App Store cuando la app esté publicada
+               (https://apps.apple.com/app/idXXXXXXXXXX). Si se usa el badge oficial "Download on the App Store",
+               bajarlo de https://developer.apple.com/app-store/marketing/guidelines/ y respetar sus reglas. -->
+          <!-- Cuando haya link real, volver a poner el botón:
+          <a class="btn btn-store plausible-event-name=Gemelo+App+Store" href="https://apps.apple.com/app/idXXXXXXXXXX" rel="noopener">Disponible en el App Store</a> -->
+          <p class="fine">Gemelo para iPhone: próximamente en el App Store</p>
+          <p class="hint">¿Estás en el iPhone? Abrí <strong>balosky.com/gemelo</strong> en tu Mac para bajar la app de escritorio.</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="que-hace">
+        <h2 id="que-hace">Todo tu Mac, en la palma de la mano</h2>
+        <p class="sub">Pensada para cuando el Mac quedó en el escritorio y vos estás en el sillón, en la cocina o del otro lado del mundo.</p>
+        <div class="grid three">
+          <div class="card"><h3><span class="dot" aria-hidden="true"></span>Pantalla en vivo</h3><p>Video H.264 fluido, hasta 60 cuadros por segundo, que se adapta solo a tu red.</p></div>
+          <div class="card"><h3><span class="dot" aria-hidden="true"></span>Trackpad y teclado</h3><p>Tocá, arrastrá, hacé scroll y zoom con gestos. Teclado completo con ⌘, ⌥, ⌃ y atajos.</p></div>
+          <div class="card"><h3><span class="dot" aria-hidden="true"></span>Dictado</h3><p>Hablá y Gemelo escribe en el Mac donde esté el cursor. Con tildes, ñ y emojis.</p></div>
+          <div class="card"><h3><span class="dot" aria-hidden="true"></span>Archivos con arrastrar y soltar</h3><p>Mandá fotos y archivos del iPhone al Mac, o traé lo que necesites del Mac al iPhone.</p></div>
+          <div class="card"><h3><span class="dot" aria-hidden="true"></span>Portapapeles compartido</h3><p>Copiá en un lado y pegá en el otro: texto, imágenes y archivos.</p></div>
+          <div class="card"><h3><span class="dot" aria-hidden="true"></span>Vinculación con QR</h3><p>Apuntá la cámara al código que muestra el Mac y listo. Sin cuentas ni registros.</p></div>
+          <div class="card"><h3><span class="dot" aria-hidden="true"></span>Seguro de verdad</h3><p>Conexión cifrada con TLS, código de vinculación y aprobación de cada dispositivo nuevo en el Mac.</p></div>
+          <div class="card"><h3><span class="dot" aria-hidden="true"></span>En casa o en cualquier lado</h3><p>En tu red Wi‑Fi, o desde donde estés con tu propia VPN, como Tailscale.</p></div>
+          <div class="card"><h3><span class="dot" aria-hidden="true"></span>Modo laptop</h3><p>En un iPhone plegable, la pantalla del Mac arriba y el teclado y el trackpad abajo, como una notebook.</p></div>
+        </div>
+      </section>
+
+      <section aria-labelledby="requisitos">
+        <h2 id="requisitos">Qué necesitás</h2>
+        <p class="sub">Dos apps: una en cada dispositivo.</p>
+        <ul class="req" role="list">
+          <li><strong>iPhone con iOS 17 o posterior</strong><span>Con Gemelo, del App Store.</span></li>
+          <li><strong>Mac con macOS 14 Sonoma o posterior</strong><span>Con Gemelo para Mac, gratis en esta página.</span></li>
+        </ul>
+      </section>
+
+      <section id="como-empezar" aria-labelledby="pasos">
+        <h2 id="pasos">Listo en tres pasos</h2>
+        <p class="sub">Lleva un par de minutos, una sola vez.</p>
+        <ol class="steps" role="list">
+          <li><h3>Instalá la app del Mac</h3><p>Descargala desde esta página, abrí el archivo y arrastrá Gemelo a Aplicaciones. Abrila y aceptá los permisos de Grabación de pantalla y Accesibilidad.</p></li>
+          <li><h3>Escaneá el QR</h3><p>Instalá Gemelo en el iPhone y apuntá la cámara al código que muestra el Mac. También podés elegir tu Mac de la lista y escribir el código.</p></li>
+          <li><h3>Aprobá tu iPhone</h3><p>La primera vez, el Mac te pregunta si querés que ese iPhone lo controle. Tocá Permitir y ya está.</p></li>
+        </ol>
+      </section>
+
+      <section aria-labelledby="pro">
+        <h2 id="pro">Gemelo Pro</h2>
+        <div class="pro">
+          <p>La app del Mac es gratis. En el iPhone, para conectarte a tu Mac necesitás <strong>Gemelo Pro</strong>, que se compra dentro de la app:</p>
+          <ul>
+            <li><strong>Suscripción anual</strong>, con <strong>7 días de prueba gratis</strong> si es tu primera vez. Se renueva sola cada año hasta que la canceles.</li>
+            <li><strong>De por vida:</strong> un solo pago, sin renovaciones.</li>
+          </ul>
+          <p class="fine">Ves el precio en tu moneda en la app antes de confirmar. El pago lo procesa Apple. Administrás o cancelás la suscripción en Ajustes del iPhone › tu nombre › Suscripciones, al menos 24 horas antes de que termine el período. <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" rel="noopener">Términos de uso (EULA)</a> · <a href="/gemelo/privacidad">Privacidad</a>.</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="faq">
+        <h2 id="faq">Preguntas frecuentes</h2>
+        <details>
+          <summary>¿Mis datos pasan por algún servidor?</summary>
+          <p>No pasan por servidores nuestros. La pantalla, lo que escribís, el portapapeles y los archivos viajan solo entre tu iPhone y tu Mac, cifrados con TLS. No hay cuentas, analíticas ni publicidad en la app. La única excepción es el dictado: si tu iPhone no puede reconocer la voz sin conexión, Apple procesa el audio. Más detalles en la <a href="/gemelo/privacidad">política de privacidad</a>.</p>
+        </details>
+        <details>
+          <summary>¿Puedo usarlo fuera de casa?</summary>
+          <p>Sí. Instalá una VPN propia como <a href="https://tailscale.com" rel="noopener">Tailscale</a> en el Mac y en el iPhone, y conectate con la dirección que te muestra la app del Mac. Con datos móviles, elegí la calidad Ahorro.</p>
+        </details>
+        <details>
+          <summary>¿Por qué el Mac pide permisos de Grabación de pantalla y Accesibilidad?</summary>
+          <p>Grabación de pantalla, para mandarte la imagen al iPhone. Accesibilidad, para mover el puntero, hacer clic y escribir. Gemelo solo los usa mientras un dispositivo que aprobaste está conectado.</p>
+        </details>
+        <details>
+          <summary>¿Alguien más puede controlar mi Mac?</summary>
+          <p>Solo quien tenga el código de vinculación de tu Mac <em>y</em> además sea aprobado por vos en el Mac. Podés quitar un dispositivo o generar un código nuevo cuando quieras.</p>
+        </details>
+        <details>
+          <summary>¿Funciona con el Mac bloqueado o apagado?</summary>
+          <p>No. El Mac tiene que estar encendido, con la sesión iniciada y desbloqueada, y con la app de Gemelo abierta. Recomendamos activar «Abrir al iniciar sesión» en la app del Mac.</p>
+        </details>
+        <details>
+          <summary>¿Se transmite el audio del Mac?</summary>
+          <p>No, por ahora Gemelo transmite la imagen de la pantalla principal, sin audio. Se conecta un dispositivo por vez.</p>
+        </details>
+        <details>
+          <summary>¿Funciona en iPad?</summary>
+          <p>Esta primera versión es solo para iPhone.</p>
+        </details>
+        <details>
+          <summary>¿Cómo cancelo la suscripción o recupero mi compra?</summary>
+          <p>Cancelás en Ajustes del iPhone › tu nombre › Suscripciones. Si cambiaste de iPhone o reinstalaste, tocá «Restaurar compras» dentro de la app. Más en <a href="/gemelo/soporte#suscripcion">Soporte</a>.</p>
+        </details>
+      </section>
+
+      <section class="final" aria-labelledby="bajala">
+        <h2 id="bajala">Probá Gemelo Pro 7 días gratis</h2>
+        <p class="sub">Empezá por la app del Mac. La prueba gratis es para quienes se suscriben por primera vez.</p>
+        <div class="cta">
+          <a class="btn btn-primary plausible-event-name=Gemelo+Descarga+Mac" href="/gemelo/descargar">Descargar Gemelo para Mac</a>
+          <p class="fine">gratis · macOS 14 o posterior · firmada por el desarrollador y notarizada por Apple</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="wrap">
+    <footer>
+      <nav aria-label="Legal y ayuda">
+        <a href="/gemelo/soporte">Soporte</a>
+        <a href="/gemelo/privacidad">Política de privacidad</a>
+        <a href="/gemelo/privacy" hreflang="en" lang="en">Privacy Policy</a>
+        <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" rel="noopener">Términos de uso (EULA de Apple)</a>
+        <a href="mailto:soporte@balosky.com">soporte@balosky.com</a>
+      </nav>
+      <p>© 2026 Santi Balosky · <a href="/">balosky.com</a></p>
+      <p>Gemelo no está afiliada a Apple Inc. Apple, iPhone, Mac, macOS y App Store son marcas de Apple Inc.</p>
+    </footer>
+  </div>
+</body>
+</html>

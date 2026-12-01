@@ -7,9 +7,15 @@
 #
 #   scripts/release-mac.sh
 #
-# Resultado: build/release-mac/<Nombre>-<versión>.dmg, listo para subir a
-# https://balosky.com/remoteduo. Conviene publicarlo siempre con el mismo nombre, por
-# ejemplo RemoteDuo.dmg, así el link del sitio no cambia entre versiones.
+# Resultado, en build/release-mac/:
+#   - <Nombre>.dmg (hoy Gemelo.dmg): el que se sube al sitio, siempre con el mismo nombre,
+#     a public/gemelo/Gemelo.dmg del repo de balosky.com. El link público
+#     https://balosky.com/gemelo/descargar apunta a ese archivo, así que no cambia entre
+#     versiones.
+#   - <Nombre>-<versión>.dmg: la misma imagen, con la versión en el nombre, para archivarla.
+#
+# El nombre sale del producto compilado (CFBundleDisplayName, que viene de
+# APP_DISPLAY_NAME en project.yml). No está escrito a mano en el script.
 #
 # Antes de usarlo, una sola vez:
 #
@@ -19,15 +25,17 @@
 #   2. Credenciales de notarización en el Llavero, con una contraseña específica para
 #      apps (account.apple.com › Inicio de sesión y seguridad):
 #
-#        xcrun notarytool store-credentials "RemoteDuoNotary" \
+#        xcrun notarytool store-credentials "GemeloNotary" \
 #          --apple-id "tu-apple-id@ejemplo.com" --team-id 7XR484CXG5 \
 #          --password "xxxx-xxxx-xxxx-xxxx"
 #
 #   3. XcodeGen: `brew install xcodegen`, o descomprimido en /tmp/xcodegen (ver README).
 #
 # Variables opcionales:
-#   NOTARY_PROFILE   perfil del Llavero para notarytool (por defecto RemoteDuoNotary)
-#   SKIP_NOTARIZE=1  arma todo sin notarizar (solo para probar el script)
+#   NOTARY_PROFILE     perfil del Llavero para notarytool (por defecto GemeloNotary)
+#   EXPECTED_APP_NAME  nombre que tiene que tener la app compilada (por defecto Gemelo).
+#                      Si no coincide, el script avisa y sigue.
+#   SKIP_NOTARIZE=1    arma todo sin notarizar (solo para probar el script)
 #
 # Antes de cada versión, subí CURRENT_PROJECT_VERSION (y MARKETING_VERSION si
 # corresponde) en project.yml.
@@ -41,7 +49,8 @@ SCHEME="RemotoMac"
 CONFIGURATION="Release"
 PROJECT="$ROOT/Remoto.xcodeproj"
 EXPORT_OPTIONS="$SCRIPT_DIR/ExportOptions.plist"
-NOTARY_PROFILE="${NOTARY_PROFILE:-RemoteDuoNotary}"
+NOTARY_PROFILE="${NOTARY_PROFILE:-GemeloNotary}"
+EXPECTED_APP_NAME="${EXPECTED_APP_NAME:-Gemelo}"
 SKIP_NOTARIZE="${SKIP_NOTARIZE:-0}"
 
 OUT="$ROOT/build/release-mac"
@@ -146,7 +155,14 @@ APP_NAME="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$INFO_PLIST
     || /usr/libexec/PlistBuddy -c 'Print :CFBundleName' "$INFO_PLIST")"
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$INFO_PLIST")"
 BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$INFO_PLIST")"
-FILE_BASE="${APP_NAME// /}-$VERSION"
+[[ -n "$APP_NAME" ]] || die "no pude leer el nombre de la app de $INFO_PLIST."
+if [[ "$APP_NAME" != "$EXPECTED_APP_NAME" ]]; then
+    printf 'Aviso: la app se llama "%s" y se esperaba "%s". Revisá APP_DISPLAY_NAME en project.yml.\n' \
+        "$APP_NAME" "$EXPECTED_APP_NAME" >&2
+fi
+# Nombre de archivo sin espacios: "Gemelo" → Gemelo.dmg y Gemelo-1.0.dmg.
+FILE_NAME="${APP_NAME// /}"
+FILE_BASE="$FILE_NAME-$VERSION"
 log "Producto: $APP_NAME $VERSION ($BUILD)"
 
 log "Verificando la firma"
@@ -175,7 +191,8 @@ staple "$APP"
 
 # --- DMG ----------------------------------------------------------------------
 
-DMG="$OUT/$FILE_BASE.dmg"
+DMG="$OUT/$FILE_NAME.dmg"
+DMG_VERSIONED="$OUT/$FILE_BASE.dmg"
 log "Armando el DMG"
 mkdir -p "$STAGING"
 ditto "$APP" "$STAGING/$(basename "$APP")"
@@ -212,6 +229,12 @@ fi
 
 rm -rf "${STAGING:?}" "$ZIP"
 
+# Copia con la versión en el nombre (mismo contenido, ya engrapado) para archivarla.
+cp -p "$DMG" "$DMG_VERSIONED"
+
 log "Listo"
 printf 'App: %s\n' "$APP"
-printf 'DMG: %s\n' "$DMG"
+printf 'DMG para el sitio: %s\n' "$DMG"
+printf 'DMG con versión:   %s\n' "$DMG_VERSIONED"
+printf '\nSubilo a public/gemelo/%s en el repo de balosky.com (se descarga desde\n' "$(basename "$DMG")"
+printf 'https://balosky.com/gemelo/descargar) y probá el link en un Mac limpio.\n'

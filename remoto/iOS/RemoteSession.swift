@@ -211,7 +211,7 @@ final class RemoteSession: ObservableObject {
         begin((endpoint, code, quality))
     }
 
-    /// Conecta con lo que trae un enlace remoteduo://pair?… (el QR del Mac).
+    /// Conecta con lo que trae un enlace gemelo://pair?… (el QR del Mac).
     func connect(link: PairingLink, quality: StreamQuality) {
         let port = NWEndpoint.Port(rawValue: link.port) ?? NWEndpoint.Port(rawValue: PairingLink.defaultPort)!
         connect(to: .hostPort(host: NWEndpoint.Host(link.host), port: port), code: link.code, quality: quality)
@@ -574,10 +574,8 @@ final class RemoteSession: ObservableObject {
         return id
     }
 
-    /// "iPhone" o "iPad", para los avisos.
-    private static var deviceNoun: String {
-        UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
-    }
+    /// Cómo se llama este dispositivo en los avisos.
+    private static var deviceNoun: String { DeviceNoun.name }
 
     // MARK: Mensajes entrantes (en `queue`)
 

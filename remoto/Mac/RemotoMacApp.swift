@@ -189,7 +189,7 @@ struct HostMenu: View {
     private var pairingSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Vincular un iPhone o iPad").font(.caption).foregroundStyle(.secondary)
+                Text("Vincular un iPhone").font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Button(showPairing ? "Ocultar" : "Mostrar código") {
                     showPairing.toggle()

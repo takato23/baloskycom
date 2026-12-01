@@ -96,6 +96,12 @@ if (!isVercel) {
   app.get('/club', servePage('club.html'));
   app.get('/privacidad', servePage('privacidad.html'));
   app.get('/terminos', servePage('terminos.html'));
+  // Gemelo (app de iOS + Mac): landing, privacidad, soporte y descarga del DMG.
+  app.get('/gemelo', servePage('gemelo/index.html'));
+  app.get('/gemelo/privacidad', servePage('gemelo/privacidad.html'));
+  app.get('/gemelo/privacy', servePage('gemelo/privacy.html'));
+  app.get('/gemelo/soporte', servePage('gemelo/soporte.html'));
+  app.get('/gemelo/descargar', (_req, res) => res.redirect(302, '/gemelo/Gemelo.dmg'));
 }
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -281,7 +287,7 @@ async function setupVite() {
 // instead of serving index.html — otherwise the React router renders
 // NotFound on routes that were supposed to be direct file fetches, and the
 // user sees "Tal vez moví la página..." when clicking a broken MP3.
-const DIRECT_FILE_RX = /\.(mp3|wav|m4a|ogg|flac|mp4|mov|webm|jpg|jpeg|png|gif|webp|svg|avif|pdf|zip)$/i;
+const DIRECT_FILE_RX = /\.(mp3|wav|m4a|ogg|flac|mp4|mov|webm|jpg|jpeg|png|gif|webp|svg|avif|pdf|zip|dmg)$/i;
 app.use((req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
   if (

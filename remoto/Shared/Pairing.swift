@@ -45,13 +45,14 @@ enum PairingCode {
 
 // MARK: - Enlace de vinculación (lo que lleva el QR del Mac)
 
-/// remoteduo://pair?h=<host>&p=<puerto>&c=<código>&n=<nombre del Mac>
+/// gemelo://pair?h=<host>&p=<puerto>&c=<código>&n=<nombre del Mac>
 struct PairingLink: Equatable, Hashable {
     /// Mismo valor que Remoto.defaultPort (acá fijo para no depender de Network).
     static let defaultPort: UInt16 = 7420
     /// Propio de la app (no "remoto" a secas: un esquema genérico lo puede reclamar otra app,
     /// y iOS le daría a esa el código y la IP del Mac).
-    static let scheme = "remoteduo"
+    /// Tiene que coincidir con CFBundleURLSchemes (project.yml). El esquema viejo ("remoteduo") ya no se acepta.
+    static let scheme = "gemelo"
     static let action = "pair"
 
     var host: String
@@ -87,7 +88,7 @@ struct PairingLink: Equatable, Hashable {
         PairingLink.make(host: host, port: port, code: code, name: name)
     }
 
-    /// Lee un enlace remoteduo://pair?… Devuelve nil si no es de vinculación,
+    /// Lee un enlace gemelo://pair?… Devuelve nil si no es de vinculación,
     /// si falta el host, o si el código o el puerto no son válidos.
     init?(url: URL) {
         guard url.scheme?.lowercased() == PairingLink.scheme,

@@ -324,7 +324,7 @@ final class RemoteServer: ObservableObject, @unchecked Sendable {
         }
     }
 
-    /// Link que codifica el QR (remoteduo://pair?...).
+    /// Link que codifica el QR (gemelo://pair?...).
     var pairingLink: URL? {
         guard let host = NetworkInfo.bestLANAddress() else { return nil }
         return PairingLink.make(host: host, port: Remoto.defaultPort, code: pairingCode, name: Self.computerName)

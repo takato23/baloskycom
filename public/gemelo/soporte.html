@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Soporte · Gemelo</title>
+  <meta name="description" content="Ayuda de Gemelo: cómo instalarla y vincular tu iPhone con tu Mac, solución de problemas, Tailscale, suscripción, restaurar compras y contacto." />
+  <link rel="canonical" href="https://balosky.com/gemelo/soporte" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" type="image/png" sizes="180x180" href="/gemelo/apple-touch-icon.png" />
+  <link rel="apple-touch-icon" href="/gemelo/apple-touch-icon.png" />
+  <script defer data-domain="balosky.com" src="https://plausible.io/js/script.tagged-events.outbound-links.js"></script>
+  <script defer src="/static-analytics.js"></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f5fb; --surface: #ffffff; --ink: #121218; --muted: #5d5d6b; --line: rgba(18,18,24,.12);
+      --brand: #5b3df0; --brand-ink: #ffffff; --link: #4b2fd6;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #0d0d14; --surface: #171722; --ink: #f2f2f7; --muted: #a4a4b5; --line: rgba(255,255,255,.12); --brand: #6a4cf5; --link: #b8a6ff; }
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px 72px; }
+    .skip { position: absolute; left: -9999px; top: 8px; background: var(--surface); color: var(--ink); padding: 8px 12px; border-radius: 8px; z-index: 10; }
+    .skip:focus { left: 16px; }
+    a { color: var(--link); text-underline-offset: 3px; overflow-wrap: anywhere; }
+    a:focus-visible, summary:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; border-radius: 6px; }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; }
+    .top a.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 700; }
+    .top a.brand img { border-radius: 9px; }
+    header.page { border-bottom: 1px solid var(--line); padding: 20px 0 22px; margin-bottom: 8px; }
+    h1 { font-size: clamp(30px, 7vw, 44px); line-height: 1.1; letter-spacing: -.03em; margin: 0 0 10px; }
+    h2 { font-size: 24px; line-height: 1.25; letter-spacing: -.015em; margin: 40px 0 10px; scroll-margin-top: 16px; }
+    .muted { color: var(--muted); font-size: 15px; }
+    ul, ol { padding-left: 1.3em; }
+    li { margin: 6px 0; }
+    code { font: 15px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--surface); border: 1px solid var(--line); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .btn { display: inline-flex; align-items: center; min-height: 46px; padding: 10px 20px; border-radius: 999px; font-weight: 650; text-decoration: none; }
+    .btn-primary { background: var(--brand); color: var(--brand-ink); }
+    .btn-secondary { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+    nav.toc { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 15px; margin-top: 18px; }
+    details { border-bottom: 1px solid var(--line); padding: 14px 0; }
+    h2 + details, h2 + p + details { border-top: 1px solid var(--line); }
+    summary { cursor: pointer; font-weight: 650; list-style-position: outside; }
+    details p, details ul, details ol { margin: 8px 0 0; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px 20px; margin: 12px 0; }
+    .card p { margin: 6px 0; }
+    footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+    footer nav { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/gemelo"><img src="/gemelo/apple-touch-icon.png" width="32" height="32" alt="" /> Gemelo</a>
+  </header>
+
+<main id="contenido">
+
+  <header class="page">
+    <h1>Ayuda de Gemelo</h1>
+    <p>Todo lo que necesitás para controlar tu Mac desde el iPhone: instalación, vinculación, problemas comunes y suscripción.</p>
+    <div class="actions">
+      <a class="btn btn-primary plausible-event-name=Gemelo+Descarga+Mac" href="/gemelo/descargar">Descargar Gemelo para Mac</a>
+      <a class="btn btn-secondary" href="mailto:soporte@balosky.com">Escribinos</a>
+    </div>
+    <nav class="toc" aria-label="En esta página">
+      <a href="#requisitos">Requisitos</a>
+      <a href="#empezar">Cómo empezar</a>
+      <a href="#problemas">Problemas</a>
+      <a href="#suscripcion">Suscripción</a>
+      <a href="#contacto">Contacto</a>
+    </nav>
+  </header>
+
+  <h2 id="requisitos">Requisitos</h2>
+  <ul>
+    <li><strong>iPhone</strong> con iOS 17 o posterior, con Gemelo del App Store.</li>
+    <li><strong>Mac</strong> con macOS 14 Sonoma o posterior, con Gemelo para Mac (gratis en <a href="/gemelo">balosky.com/gemelo</a>).</li>
+    <li>Los dos en la <strong>misma red Wi‑Fi</strong>, o los dos conectados a tu propia VPN (por ejemplo, <a href="https://tailscale.com" rel="noopener">Tailscale</a>) para usarlo desde cualquier lado.</li>
+    <li>El Mac <strong>encendido, con la sesión iniciada y desbloqueada</strong>, y con la app de Gemelo abierta.</li>
+    <li><strong>Gemelo Pro</strong> en el iPhone: suscripción anual (con 7 días de prueba gratis la primera vez) o compra de por vida.</li>
+  </ul>
+
+  <h2 id="empezar">Cómo empezar</h2>
+  <ol>
+    <li><strong>Instalá la app en el Mac.</strong> Descargala desde <a href="/gemelo">balosky.com/gemelo</a>, abrí el archivo <code>Gemelo.dmg</code> y arrastrá Gemelo a Aplicaciones. Abrila desde Aplicaciones: queda un ícono en la barra de menú.</li>
+    <li><strong>Dale los permisos.</strong> En la ventana de la app tocá <em>Permitir</em> en <em>Grabación de pantalla</em> y en <em>Accesibilidad</em>, y activá Gemelo en Ajustes del Sistema. Después de activar Grabación de pantalla, tocá <em>Reabrir</em>: macOS aplica ese permiso recién cuando la app se vuelve a abrir.</li>
+    <li><strong>Recomendado:</strong> activá <em>Abrir al iniciar sesión</em> en la app del Mac, así siempre está lista.</li>
+    <li><strong>Vinculá tu iPhone.</strong> En el Mac tocá <em>Mostrar código</em> y apuntá la cámara del iPhone al código QR: se abre Gemelo con los datos de tu Mac (si todavía no activaste Gemelo Pro, primero te lo ofrece). También podés abrir Gemelo en el iPhone, elegir tu Mac en <em>En esta red Wi‑Fi</em> y escribir el código que muestra el Mac.</li>
+    <li><strong>Activá Gemelo Pro.</strong> La primera vez, el iPhone te ofrece la prueba gratis de 7 días de la suscripción anual o la compra de por vida.</li>
+    <li><strong>Aprobá el dispositivo en el Mac.</strong> La primera vez, el Mac te pregunta si querés que ese iPhone lo controle. Tocá <em>Permitir</em>. Desde ahí queda en <em>Dispositivos aprobados</em>.</li>
+  </ol>
+  <p class="muted">La primera vez que abrís Gemelo en el iPhone, iOS te pide permiso de <em>Red local</em>. Aceptalo: sin ese permiso la app no encuentra tu Mac.</p>
+
+  <h2 id="problemas">Solución de problemas</h2>
+
+  <details>
+    <summary>Mi Mac no aparece en la lista</summary>
+    <ul>
+      <li>Fijate que la app del Mac esté abierta (ícono en la barra de menú).</li>
+      <li>Los dos tienen que estar en la misma red Wi‑Fi. Las redes de invitados, de hoteles o de oficinas suelen bloquear que los dispositivos se vean entre sí: en ese caso usá Tailscale.</li>
+      <li><strong>Permiso de Red local en el iPhone:</strong> Ajustes › Privacidad y seguridad › Red local › activá Gemelo.</li>
+      <li><strong>Permiso de Red local en el Mac</strong> (macOS 15 o posterior): Ajustes del Sistema › Privacidad y seguridad › Red local › activá Gemelo.</li>
+      <li>Probá con el QR, o escribí a mano en <em>Con la dirección</em> la dirección que muestra el Mac.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>El firewall del Mac bloquea la conexión</summary>
+    <p>Si tenés activado el firewall de macOS, permití las conexiones entrantes para Gemelo: Ajustes del Sistema › Red › Firewall › Opciones, y en Gemelo elegí <em>Permitir conexiones entrantes</em>. Si usás otro firewall o antivirus (por ejemplo Little Snitch o Lulu), agregá una regla que permita a Gemelo recibir conexiones en tu red local y en la interfaz de Tailscale.</p>
+  </details>
+
+  <details>
+    <summary>La pantalla queda negra o congelada (Grabación de pantalla)</summary>
+    <ul>
+      <li>En el Mac: Ajustes del Sistema › Privacidad y seguridad › Grabación de pantalla y audio del sistema (en macOS 14: Grabación de pantalla), y activá Gemelo. Después cerrá y volvé a abrir la app del Mac.</li>
+      <li>Si macOS pidió volver a confirmar el permiso, aceptalo en el Mac (ver abajo).</li>
+      <li>Con el Mac bloqueado o en la pantalla de inicio de sesión, macOS no deja capturar la pantalla. Desbloquealo.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>El Mac me pide confirmar el permiso de grabación cada mes</summary>
+    <p>Desde macOS 15 Sequoia, el sistema pide cada tanto (más o menos una vez por mes, y a veces después de actualizar macOS) que confirmes que la app puede seguir grabando la pantalla. Es una medida de seguridad de Apple y no se puede desactivar desde Gemelo. Cuando aparezca el aviso en el Mac, elegí <em>Permitir</em>. Si estás lejos del Mac, la imagen no llega hasta que lo confirmes, así que antes de salir conviene conectarte una vez desde el iPhone y verificar que todo anda.</p>
+  </details>
+
+  <details>
+    <summary>Veo la pantalla pero el mouse y el teclado no hacen nada (Accesibilidad)</summary>
+    <p>Falta el permiso de Accesibilidad. En el Mac: Ajustes del Sistema › Privacidad y seguridad › Accesibilidad, y activá Gemelo. Si ya estaba activada, desactivala y volvela a activar, sobre todo después de actualizar la app.</p>
+  </details>
+
+  <details>
+    <summary>Dice que el código no es correcto</summary>
+    <p>Usá el código exacto que muestra el Mac (no importan los guiones ni las mayúsculas). Si generaste un código nuevo, usá ese. Después de varios intentos fallidos, el Mac bloquea ese dispositivo por un rato: esperá un minuto y volvé a probar.</p>
+  </details>
+
+  <details>
+    <summary>Se queda en «Aceptá la conexión en tu Mac»</summary>
+    <p>En el Mac apareció un aviso para aprobar el dispositivo. Si no lo ves, hacé clic en el ícono de Gemelo en la barra de menú y tocá <em>Permitir</em>. Si alguien tocó <em>Rechazar</em>, esperá un minuto y volvé a conectarte.</p>
+  </details>
+
+  <details>
+    <summary>Quiero usarlo fuera de casa (Tailscale)</summary>
+    <ol>
+      <li>Instalá <a href="https://tailscale.com/download" rel="noopener">Tailscale</a> en el Mac y en el iPhone, e iniciá sesión con la misma cuenta en los dos.</li>
+      <li>En la app del Mac, en <em>Direcciones</em>, buscá la de Tailscale (empieza con <code>100.</code>).</li>
+      <li>En el iPhone, en <em>Con la dirección</em>, escribí esa dirección (o el nombre MagicDNS del Mac) y el código.</li>
+    </ol>
+    <p>Fijate que la VPN esté conectada en los dos dispositivos. El tráfico va cifrado con TLS directo entre tus dispositivos. Con datos móviles, elegí la calidad <em>Ahorro</em>.</p>
+  </details>
+
+  <details>
+    <summary>Se corta o va lento</summary>
+    <ul>
+      <li>Si la conexión se corta con la app abierta, Gemelo intenta reconectarse sola.</li>
+      <li>Elegí la calidad <em>Ahorro</em>, acercate al router o usá la banda de 5 GHz.</li>
+      <li>Con Tailscale, fijate que los dos dispositivos estén conectados a la VPN.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>El dictado no funciona</summary>
+    <p>En el iPhone: Ajustes › Gemelo, activá Micrófono y Reconocimiento de voz. Si tu iPhone no puede reconocer el idioma sin conexión, el dictado necesita internet.</p>
+  </details>
+
+  <details>
+    <summary>¿Dónde quedan los archivos que paso?</summary>
+    <ul>
+      <li><strong>Del iPhone al Mac:</strong> en Descargas › Gemelo.</li>
+      <li><strong>Del Mac al iPhone:</strong> en la bandeja de la app, que también ves en Archivos › En mi iPhone › Gemelo › Bandeja.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>¿Cómo dejo de permitir que un dispositivo controle mi Mac?</summary>
+    <p>En la app del Mac, en <em>Dispositivos aprobados</em>, tocá <em>Quitar</em>. Para cortar todo, generá un código nuevo: los dispositivos van a necesitarlo para volver a conectarse.</p>
+  </details>
+
+  <h2 id="suscripcion">Suscripción y compras</h2>
+  <p class="muted">La app del Mac es gratis. En el iPhone, para conectarte necesitás Gemelo Pro: suscripción anual (con 7 días de prueba gratis si es tu primera vez) o compra de por vida. El precio en tu moneda aparece en la app antes de confirmar y el cobro lo hace Apple.</p>
+
+  <details>
+    <summary>¿Cómo administro o cancelo la suscripción?</summary>
+    <ol>
+      <li>En el iPhone, abrí <strong>Ajustes</strong> y tocá tu nombre.</li>
+      <li>Tocá <strong>Suscripciones</strong> y elegí Gemelo.</li>
+      <li>Tocá <strong>Cancelar suscripción</strong> (o <em>Cancelar prueba gratuita</em>).</li>
+    </ol>
+    <p>También desde Gemelo › <em>Acerca de</em> › <em>Administrar suscripción</em>. Cancelala al menos 24 horas antes del final del período (o de la prueba) para que no se renueve. Seguís teniendo Gemelo Pro hasta el final del período ya pagado. Borrar la app <strong>no</strong> cancela la suscripción.</p>
+  </details>
+
+  <details>
+    <summary>¿Cómo restauro mis compras?</summary>
+    <ul>
+      <li>En Gemelo, en <em>Acerca de</em> o en la pantalla de Gemelo Pro, tocá <strong>Restaurar compras</strong>. Sirve en un iPhone nuevo, después de reinstalar o si la app no detecta tu compra.</li>
+      <li>Fijate que el iPhone use la misma cuenta de Apple con la que compraste (Ajustes › tu nombre).</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>Compré la versión de por vida durante la prueba: ¿me van a cobrar la suscripción?</summary>
+    <p>La compra de por vida no cancela la suscripción sola. Cancelala en Ajustes › tu nombre › Suscripciones antes de que termine la prueba, así no se cobra.</p>
+  </details>
+
+  <details>
+    <summary>¿Cómo pido un reembolso?</summary>
+    <p>Los reembolsos los gestiona Apple. Pedilo en <a href="https://reportaproblem.apple.com" rel="noopener">reportaproblem.apple.com</a> con la cuenta de Apple con la que compraste.</p>
+  </details>
+
+  <p class="muted">Compras sujetas a los <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" rel="noopener">Términos de uso (EULA estándar de Apple)</a> y a nuestra <a href="/gemelo/privacidad">política de privacidad</a>.</p>
+
+  <h2 id="contacto">Contacto</h2>
+  <div class="card">
+    <p>Escribinos a <a href="mailto:soporte@balosky.com">soporte@balosky.com</a>. Contanos qué modelo de iPhone y de Mac tenés, las versiones de iOS y macOS, y la versión de Gemelo (en el iPhone, en <em>Acerca de</em>).</p>
+    <p class="muted">Respondemos en español o en inglés, normalmente en pocos días hábiles.</p>
+  </div>
+
+</main>
+
+  <footer>
+    <nav aria-label="Gemelo">
+      <a href="/gemelo">Gemelo</a>
+      <a href="/gemelo/privacidad">Política de privacidad</a>
+      <a href="/gemelo/privacy" hreflang="en" lang="en">Privacy Policy</a>
+      <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" rel="noopener">Términos de uso (EULA de Apple)</a>
+    </nav>
+    <p>© 2026 Santi Balosky. Gemelo no está afiliada a Apple Inc. Apple, iPhone, Mac, macOS y App Store son marcas de Apple Inc., registradas en EE. UU. y otros países.</p>
+  </footer>
+</div>
+</body>
+</html>
