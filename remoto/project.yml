@@ -23,6 +23,7 @@ targets:
   Remoto:
     type: application
     platform: iOS
+    scheme: {}
     sources:
       - path: iOS
       - path: Shared
@@ -64,6 +65,7 @@ targets:
   RemotoMac:
     type: application
     platform: macOS
+    scheme: {}
     sources:
       - path: Mac
       - path: Shared
