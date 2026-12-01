@@ -54,6 +54,7 @@ final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UITextFieldDe
     private var lastLocalInput: CFTimeInterval = 0
 
     private var pinchStartZoom: CGFloat = 1
+    private var pinchAnchor = CGPoint(x: 0.5, y: 0.5)
     private var isPinching = false
     private var dragOutside = false
     private let dropOverlay = UILabel()
@@ -119,7 +120,6 @@ final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UITextFieldDe
         cursor = normalized(session.location(in: self))
         markInput()
         sendMove()
-        followCursor()
         return UIDropProposal(operation: .copy)
     }
 
@@ -169,7 +169,9 @@ final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UITextFieldDe
         // Mientras el usuario mueve el puntero desde acá, la posición local manda.
         guard CACurrentMediaTime() - lastLocalInput > 0.4 else { return }
         cursor = CGPoint(x: clamp01(p.x), y: clamp01(p.y))
-        followCursor()
+        // En modo táctil la vista no se mueve sola: si se desplazara, lo que vas a tocar
+        // cambiaría de lugar bajo tu dedo. Solo en modo trackpad la vista sigue al puntero.
+        if mode == .trackpad { followCursor() }
     }
 
     // MARK: Layout y zoom
@@ -274,12 +276,18 @@ final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UITextFieldDe
         markInput()
         if mode == .touch {
             let location = g.location(in: self)
-            cursor = normalized(location)
             switch g.state {
             case .began:
+                // El gesto arranca recién cuando el dedo ya se movió unos puntos:
+                // apretamos donde se apoyó el dedo, no donde está ahora.
+                let t = g.translation(in: self)
+                cursor = normalized(CGPoint(x: location.x - t.x, y: location.y - t.y))
                 sendMove()
                 send?(.button(.left, down: true, x: Double(cursor.x), y: Double(cursor.y)))
+                cursor = normalized(location)
+                sendMove()
             case .changed:
+                cursor = normalized(location)
                 sendMove()
                 // ¿El dedo se fue hacia el panel del iPhone?
                 let outside = !bounds.contains(location)
@@ -301,7 +309,8 @@ final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UITextFieldDe
                     onDragOutsideChange?(false)
                 }
             }
-            followCursor()
+            // Sin followCursor(): si la vista se moviera mientras arrastrás, el punto bajo
+            // el dedo cambiaría y el arrastre se iría corriendo.
             return
         }
 
@@ -422,7 +431,18 @@ final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UITextFieldDe
     @objc private func handleScroll(_ g: UIPanGestureRecognizer) {
         let t = g.translation(in: self)
         g.setTranslation(.zero, in: self)
+        // Con zoom en modo táctil, 2 dedos recorren la imagen (como en Fotos) en vez de hacer scroll.
+        if mode == .touch && zoom > 1.001 {
+            if !isPinching { panViewport(by: t) }
+            return
+        }
         scrollGesture(translation: t, velocity: g.velocity(in: self), state: g.state)
+    }
+
+    private func panViewport(by t: CGPoint) {
+        let r = contentRect
+        viewOrigin = clampOrigin(CGPoint(x: r.minX + t.x, y: r.minY + t.y), size: r.size)
+        layoutDisplayLayer()
     }
 
     private func startMomentum(_ velocity: CGPoint) {
@@ -456,16 +476,24 @@ final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UITextFieldDe
         if notify { send?(.scroll(dx: 0, dy: 0, phase: .momentumEnded)) }
     }
 
+    /// Zoom anclado entre los dedos: el punto de la pantalla del Mac que está bajo
+    /// los dedos queda fijo mientras pellizcás (y podés desplazar moviendo los dos dedos).
     @objc private func handlePinch(_ g: UIPinchGestureRecognizer) {
+        let location = g.location(in: self)
         switch g.state {
         case .began:
             pinchStartZoom = zoom
             isPinching = false
+            pinchAnchor = normalized(location)
         case .changed:
             if abs(g.scale - 1) > 0.08 { isPinching = true }
             guard isPinching else { return }
             zoom = min(5, max(1, pinchStartZoom * g.scale))
-            followCursor(center: true)
+            let fit = fittedRect
+            let size = CGSize(width: fit.width * zoom, height: fit.height * zoom)
+            viewOrigin = clampOrigin(CGPoint(x: location.x - pinchAnchor.x * size.width,
+                                             y: location.y - pinchAnchor.y * size.height), size: size)
+            layoutDisplayLayer()
         default:
             isPinching = false
         }
