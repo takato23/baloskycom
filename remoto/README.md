@@ -1,4 +1,4 @@
-# Remoto
+# Remote Duo
 
 Controlá tu Mac desde el iPhone o el iPad: pantalla en vivo, trackpad, teclado, dictado,
 gestos del Mac y acceso desde cualquier lugar con Tailscale.
@@ -11,8 +11,8 @@ Son dos apps:
 
 | App | Qué hace |
 |---|---|
-| **Remoto Mac** (barra de menú) | Captura la pantalla (ScreenCaptureKit) → H.264 por hardware en modo baja latencia → la manda por red. Recibe mouse y teclado y los aplica con CGEvent. |
-| **Remoto** (iOS / iPadOS) | Muestra el video, convierte tus gestos en mouse/teclado y descubre Macs en la red (Bonjour). |
+| **Remote Duo para Mac** (barra de menú) | Captura la pantalla (ScreenCaptureKit) → H.264 por hardware en modo baja latencia → la manda por red. Recibe mouse y teclado y los aplica con CGEvent. |
+| **Remote Duo** (iOS / iPadOS) | Muestra el video, convierte tus gestos en mouse/teclado y descubre Macs en la red (Bonjour). |
 
 La conexión va cifrada con TLS y una clave derivada del **código de vinculación** que muestra
 el Mac. Sin el código correcto, el Mac rechaza la conexión.
@@ -38,10 +38,10 @@ el Mac. Sin el código correcto, el Mac rechaza la conexión.
 3. **App del Mac**: elegí el esquema `RemotoMac` › *My Mac* › Run (⌘R). Aparece un ícono
    de pantalla en la barra de menú.
    - Tocá **Permitir** en *Grabación de pantalla* y en *Accesibilidad*, y activá
-     *Remoto Mac* en Ajustes del Sistema. Después de dar permiso de grabación, cerrá y
+     *Remote Duo* en Ajustes del Sistema. Después de dar permiso de grabación, cerrá y
      volvé a abrir la app.
    - Recomendado: *Product › Archive › Distribute App › Custom › Copy App* y copiá
-     `Remoto Mac.app` a `/Applications`. Activá *Abrir al iniciar sesión* en el menú.
+     `Remote Duo.app` a `/Applications`. Activá *Abrir al iniciar sesión* en el menú.
      Así los permisos quedan fijos y no dependés de Xcode.
 4. **App del iPhone**: conectá el iPhone, elegí el esquema `Remoto` y tu dispositivo, y
    ejecutá con Run. La primera vez, iOS te pide permiso de *Red local*: aceptalo.
@@ -64,7 +64,7 @@ el iPhone en la otra**. También funciona con Remoto en Split View al lado de ot
 - **Del iPhone al Mac**: arrastrá un archivo desde la bandeja, Fotos, Archivos o cualquier
   app, y soltalo sobre la pantalla del Mac. Mientras arrastrás, el puntero del Mac sigue al
   dedo. El archivo **cae justo donde lo soltaste**: el Mac lo guarda en
-  *Descargas › Remoto*, lo copia y hace clic + ⌘V en ese punto. Así entra en esa carpeta del
+  *Descargas › Remote Duo*, lo copia y hace clic + ⌘V en ese punto. Así entra en esa carpeta del
   Finder, en el escritorio o adjunto en un mail o chat. El texto y los links se pegan igual.
 - **Del Mac al iPhone**: en la mitad del Mac, arrastrá un archivo del Finder y llevá el dedo
   hasta el panel del iPhone. Al soltar, el arrastre se cancela en el Mac y el archivo viaja
@@ -72,7 +72,7 @@ el iPhone en la otra**. También funciona con Remoto en Split View al lado de ot
   WhatsApp, Mail, Fotos u otra app, o lo compartís.
 - **Portapapeles**: copiá en el Mac (⌘C) y tocá **+ › Traer lo copiado en el Mac**.
   Funciona con texto, imágenes y archivos. También al revés.
-- La bandeja también aparece en la app **Archivos › En mi iPhone › Remoto › Bandeja**.
+- La bandeja también aparece en la app **Archivos › En mi iPhone › Remote Duo › Bandeja**.
 
 ## Optimizaciones
 

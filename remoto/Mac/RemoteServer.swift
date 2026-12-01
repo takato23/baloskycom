@@ -44,7 +44,7 @@ final class RemoteServer: ObservableObject, @unchecked Sendable {
 
     // Archivos
     static let inboxURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("Remoto", isDirectory: true)
+        .appendingPathComponent("Remote Duo", isDirectory: true)
     private let receiver = FileReceiver(directory: RemoteServer.inboxURL)
     private var senders: [UInt32: FileSender] = [:]
 
@@ -231,7 +231,7 @@ final class RemoteServer: ObservableObject, @unchecked Sendable {
                 // macOS descarta los eventos en silencio: avisamos al iPhone (como mucho cada 10 s).
                 if Date().timeIntervalSince(lastAccessibilityWarning) > 10 {
                     lastAccessibilityWarning = Date()
-                    connection?.send(.error, Data("El Mac no tiene permiso de Accesibilidad para Remoto Mac: activalo en Ajustes del Sistema › Privacidad y seguridad › Accesibilidad y volvé a abrir la app.".utf8))
+                    connection?.send(.error, Data("El Mac no tiene permiso de Accesibilidad para Remote Duo: activalo en Ajustes del Sistema › Privacidad y seguridad › Accesibilidad y volvé a abrir la app.".utf8))
                 }
                 return
             }
@@ -379,11 +379,11 @@ final class RemoteServer: ObservableObject, @unchecked Sendable {
                 switch header.purpose {
                 case .drop:
                     self.pasteAt(x: header.x, y: header.y)
-                    self.notify("«\(url.lastPathComponent)» pegado. También está en Descargas › Remoto.")
+                    self.notify("«\(url.lastPathComponent)» pegado. También está en Descargas › Remote Duo.")
                 case .clipboard:
                     self.notify("«\(url.lastPathComponent)» copiado: ⌘V para pegarlo en el Mac.")
                 case .shelf:
-                    self.notify("«\(url.lastPathComponent)» guardado en Descargas › Remoto (y copiado: ⌘V).")
+                    self.notify("«\(url.lastPathComponent)» guardado en Descargas › Remote Duo (y copiado: ⌘V).")
                 }
             }
         }
@@ -472,11 +472,11 @@ final class RemoteServer: ObservableObject, @unchecked Sendable {
 
     private func keepDisplayAwake() {
         var activity: IOPMAssertionID = 0
-        IOPMAssertionDeclareUserActivity("Remoto" as CFString, kIOPMUserActiveLocal, &activity)
+        IOPMAssertionDeclareUserActivity("Remote Duo" as CFString, kIOPMUserActiveLocal, &activity)
         if sleepAssertion == 0 {
             IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
                                         IOPMAssertionLevel(kIOPMAssertionLevelOn),
-                                        "Remoto: sesión remota activa" as CFString,
+                                        "Remote Duo: sesión remota activa" as CFString,
                                         &sleepAssertion)
         }
     }

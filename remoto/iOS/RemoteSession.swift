@@ -205,7 +205,7 @@ final class RemoteSession: ObservableObject {
         case .tls:
             return "Código incorrecto: el Mac rechazó la conexión."
         case .posix(let code) where code == .ECONNREFUSED:
-            return "El Mac respondió pero Remoto no está abierto."
+            return "El Mac respondió pero Remote Duo no está abierto en el Mac."
         case .posix(let code) where code == .ETIMEDOUT || code == .EHOSTUNREACH || code == .ENETUNREACH:
             return "No se encontró el Mac. ¿Están en la misma red o con Tailscale activo?"
         case .dns:

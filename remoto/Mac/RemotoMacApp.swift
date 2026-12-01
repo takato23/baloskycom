@@ -43,7 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if window == nil {
             let controller = NSHostingController(rootView: HostMenu(server: server))
             let w = NSWindow(contentViewController: controller)
-            w.title = "Remoto"
+            w.title = "Remote Duo"
             w.styleMask = [.titled, .closable, .miniaturizable]
             w.isReleasedWhenClosed = false
             window = w
@@ -67,7 +67,7 @@ struct HostMenu: View {
                 Image(systemName: "display")
                     .font(.title2)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Remoto").font(.headline)
+                    Text("Remote Duo").font(.headline)
                     Text(server.statusText).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -148,7 +148,7 @@ struct HostMenu: View {
             } label: {
                 Label("Abrir archivos recibidos", systemImage: "tray.and.arrow.down")
             }
-            Button("Salir de Remoto") { NSApp.terminate(nil) }
+            Button("Salir de Remote Duo") { NSApp.terminate(nil) }
         }
         .padding(16)
         .frame(width: 330)

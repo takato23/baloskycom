@@ -174,7 +174,7 @@ struct ConnectView: View {
                     .padding(.horizontal, 22)
                     .padding(.vertical, 18)
                     .background(Color(white: 0.12), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-                Text("Lo ves tocando el ícono de Remoto en la barra de menú del Mac.")
+                Text("Lo ves tocando el ícono de Remote Duo en la barra de menú del Mac (o abriendo Remote Duo en el Mac).")
                     .font(.footnote)
                     .foregroundStyle(.white.opacity(0.4))
             }
@@ -472,7 +472,7 @@ struct HelpView: View {
                     HelpRow(icon: "doc.on.clipboard", title: "Portapapeles",
                             detail: "Copiá en el Mac (⌘C) y tocá + › Traer lo copiado. También al revés")
                     HelpRow(icon: "folder", title: "La bandeja",
-                            detail: "También está en la app Archivos › En mi iPhone › Remoto › Bandeja")
+                            detail: "También está en la app Archivos › En mi iPhone › Remote Duo › Bandeja")
                 } header: {
                     Text("Mitad y mitad: archivos")
                 }

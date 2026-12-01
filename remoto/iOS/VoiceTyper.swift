@@ -31,12 +31,12 @@ final class VoiceTyper: ObservableObject {
         SFSpeechRecognizer.requestAuthorization { status in
             DispatchQueue.main.async {
                 guard status == .authorized else {
-                    self.error = "Activá Reconocimiento de voz para Remoto en Ajustes."
+                    self.error = "Activá Reconocimiento de voz para Remote Duo en Ajustes."
                     return
                 }
                 AVAudioApplication.requestRecordPermission { granted in
                     DispatchQueue.main.async {
-                        if granted { self.begin() } else { self.error = "Activá el Micrófono para Remoto en Ajustes." }
+                        if granted { self.begin() } else { self.error = "Activá el Micrófono para Remote Duo en Ajustes." }
                     }
                 }
             }
