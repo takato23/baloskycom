@@ -15,7 +15,9 @@ private final class AtomicInt {
     func take() -> Int { lock.lock(); defer { value = 0; lock.unlock() }; return value }
 }
 
-final class RemoteServer: ObservableObject {
+/// Todo su estado mutable se toca en `queue` o en el hilo principal, así que es seguro
+/// usarlo desde los closures de Task/Network aunque el compilador no lo pueda probar.
+final class RemoteServer: ObservableObject, @unchecked Sendable {
     @Published private(set) var statusText = "Iniciando…"
     @Published private(set) var clientName: String?
     @Published private(set) var pairingCode: String
