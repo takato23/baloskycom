@@ -46,17 +46,62 @@ final class ShelfStore: ObservableObject {
         .sorted { $0.date > $1.date }
     }
 
-    /// Copia a la bandeja un archivo que viene de otra app (se arrastró al panel).
+    /// Hay transferencias en curso (sin contar las que fallaron y se muestran unos segundos).
+    var hasActiveTransfers: Bool {
+        transfers.contains { !$0.failed }
+    }
+
+    /// Serializa "elegir nombre libre + mover/copiar", que puede correr en varias colas a la vez.
+    private static let importLock = NSLock()
+
+    /// Agrega a la bandeja un archivo que viene de otra app (se arrastró al panel).
+    /// Si es una copia temporal nuestra (está en tmp/), se mueve en vez de copiarse:
+    /// no hace falta el doble de espacio ni releer el archivo entero.
+    /// Llamar en el hilo principal (recarga la lista).
     @discardableResult
     func importCopy(of url: URL, name: String? = nil) -> URL? {
+        let dest = Self.isTemporary(url) ? place(url, name: name, move: true) : place(url, name: name, move: false)
+        if dest != nil { reload() }
+        return dest
+    }
+
+    /// Mueve a la bandeja un archivo temporal propio (por ejemplo, uno recién recibido del Mac).
+    /// Se puede llamar desde cualquier cola. No recarga la lista: después llamá a `reload()`
+    /// en el hilo principal. Devuelve nil si no se pudo (el original queda donde estaba).
+    func importMove(of url: URL, name: String? = nil) -> URL? {
+        place(url, name: name, move: true)
+    }
+
+    private func place(_ url: URL, name: String?, move: Bool) -> URL? {
+        let fm = FileManager.default
+        Self.importLock.lock()
+        defer { Self.importLock.unlock() }
+        try? fm.createDirectory(at: directory, withIntermediateDirectories: true)
         let dest = FileTransfer.uniqueURL(in: directory, name: FileTransfer.safeName(name ?? url.lastPathComponent))
+        if move {
+            do {
+                try fm.moveItem(at: url, to: dest)
+                return dest
+            } catch {
+                // Otro volumen o sin permiso para moverlo: probamos copiando.
+            }
+        }
         do {
-            try FileManager.default.copyItem(at: url, to: dest)
-            reload()
+            try fm.copyItem(at: url, to: dest)
+            if move { try? fm.removeItem(at: url) }
             return dest
         } catch {
             return nil
         }
+    }
+
+    /// ¿Está dentro de la carpeta temporal de la app?
+    private static func isTemporary(_ url: URL) -> Bool {
+        guard url.isFileURL else { return false }
+        var tmp = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().standardizedFileURL.path
+        if !tmp.hasSuffix("/") { tmp += "/" }
+        let path = url.resolvingSymlinksInPath().standardizedFileURL.path
+        return path.hasPrefix(tmp)
     }
 
     func delete(_ item: Item) {

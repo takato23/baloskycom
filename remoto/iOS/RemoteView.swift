@@ -82,9 +82,10 @@ struct RemoteView: View {
     @StateObject private var voice = VoiceTyper()
     @State private var toolbarExpanded = true
     @State private var showHelp = false
+    @State private var confirmDisconnect = false
     /// Al plegar el Duo: notebook → modo Mac, libro → mitad y mitad.
     @AppStorage("autoFoldLayout") private var autoFoldLayout = true
-    /// Modo elegido a mano (sirve en cualquier iPhone y en Split View).
+    /// Modo elegido a mano (sirve en cualquier iPhone o iPad y en Split View).
     @AppStorage("manualLayout") private var manualLayoutRaw = LayoutMode.normal.rawValue
 
     var body: some View {
@@ -196,10 +197,18 @@ struct RemoteView: View {
 
     // MARK: Pantalla y avisos
 
+    private var isReconnecting: Bool {
+        if case .reconnecting = session.state { return true }
+        return false
+    }
+
     private var screenArea: some View {
         ZStack(alignment: .top) {
             ScreenRepresentable(view: session.screenView)
+                .accessibilityLabel("Pantalla del Mac")
+            statusOverlay
             VStack(spacing: 10) {
+                if isReconnecting { reconnectingBanner }
                 if let error = session.remoteError ?? voice.error {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
                         .font(.footnote)
@@ -215,8 +224,84 @@ struct RemoteView: View {
             .padding()
             .animation(.snappy, value: voice.isListening)
             .animation(.snappy, value: session.notice)
+            .animation(.snappy, value: isReconnecting)
         }
         .clipped()
+    }
+
+    /// Lo que se ve sobre la pantalla del Mac mientras todavía no hay imagen.
+    @ViewBuilder
+    private var statusOverlay: some View {
+        if session.approvalPending {
+            approvalCard
+        } else if !session.hasVideo && session.remoteError == nil && !isReconnecting {
+            VStack(spacing: 12) {
+                ProgressView()
+                    .tint(.white)
+                Text("Esperando imagen del Mac…")
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.7))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .allowsHitTesting(false)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    /// El Mac todavía no autorizó este dispositivo: hay que aceptar en el Mac.
+    private var approvalCard: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "lock.shield")
+                .font(.system(size: 38, weight: .light))
+                .accessibilityHidden(true)
+            Text("Aceptá la conexión en tu Mac")
+                .font(.title3.weight(.semibold))
+                .multilineTextAlignment(.center)
+            Text("En el Mac apareció un aviso: elegí Permitir para que este \(DeviceNoun.name) pueda controlarlo. Es solo la primera vez.")
+                .font(.subheadline)
+                .foregroundStyle(.white.opacity(0.7))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Button { session.disconnect() } label: {
+                Text("Cancelar")
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 22)
+                    .frame(minHeight: 44)
+                    .background(.white.opacity(0.14), in: Capsule())
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+        }
+        .foregroundStyle(.white)
+        .padding(24)
+        .frame(maxWidth: 420)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.black.opacity(0.8))
+    }
+
+    /// Se cortó la conexión y se está reconectando sola.
+    private var reconnectingBanner: some View {
+        HStack(spacing: 10) {
+            ProgressView()
+                .tint(.white)
+            Text("Reconectando…")
+                .font(.subheadline.weight(.semibold))
+            Spacer(minLength: 8)
+            Button { session.disconnect() } label: {
+                Text("Cancelar")
+                    .font(.subheadline.weight(.medium))
+                    .frame(minWidth: 44, minHeight: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(.ultraThinMaterial, in: Capsule())
+        .frame(maxWidth: 420)
+        .transition(.move(edge: .top).combined(with: .opacity))
     }
 
     /// Panel de "Habla para escribir": muestra lo que vas diciendo.
@@ -259,18 +344,18 @@ struct RemoteView: View {
             if toolbarExpanded {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
-                        modifierButton("⌘", .command)
-                        modifierButton("⌥", .option)
-                        modifierButton("⌃", .control)
-                        modifierButton("⇧", .shift)
+                        modifierButton("⌘", .command, label: "Comando")
+                        modifierButton("⌥", .option, label: "Opción")
+                        modifierButton("⌃", .control, label: "Control")
+                        modifierButton("⇧", .shift, label: "Mayúsculas")
                         divider
-                        keyButton("esc") { session.press(KeyCode.escape) }
-                        keyButton("tab") { session.press(KeyCode.tab) }
-                        keyButton(systemImage: "delete.left") { session.press(KeyCode.delete) }
-                        keyButton(systemImage: "arrow.left") { session.press(KeyCode.left) }
-                        keyButton(systemImage: "arrow.up") { session.press(KeyCode.up) }
-                        keyButton(systemImage: "arrow.down") { session.press(KeyCode.down) }
-                        keyButton(systemImage: "arrow.right") { session.press(KeyCode.right) }
+                        keyButton("esc", label: "Escape") { session.press(KeyCode.escape) }
+                        keyButton("tab", label: "Tabulador") { session.press(KeyCode.tab) }
+                        keyButton(systemImage: "delete.left", label: "Borrar") { session.press(KeyCode.delete) }
+                        keyButton(systemImage: "arrow.left", label: "Flecha izquierda") { session.press(KeyCode.left) }
+                        keyButton(systemImage: "arrow.up", label: "Flecha arriba") { session.press(KeyCode.up) }
+                        keyButton(systemImage: "arrow.down", label: "Flecha abajo") { session.press(KeyCode.down) }
+                        keyButton(systemImage: "arrow.right", label: "Flecha derecha") { session.press(KeyCode.right) }
                         divider
                         functionKeysMenu
                     }
@@ -282,32 +367,45 @@ struct RemoteView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     keyButton(systemImage: session.keyboardVisible ? "keyboard.chevron.compact.down" : "keyboard",
+                              label: session.keyboardVisible ? "Ocultar teclado" : "Teclado",
                               highlighted: session.keyboardVisible) {
                         session.toggleKeyboard()
                     }
                     keyButton(systemImage: voice.isListening ? "mic.fill" : "mic",
+                              label: voice.isListening ? "Dejar de dictar" : "Dictado",
                               highlighted: voice.isListening) {
                         voice.toggle()
                     }
                     keyButton(systemImage: session.mode == .trackpad ? "rectangle.and.hand.point.up.left" : "hand.tap",
+                              label: session.mode == .trackpad ? "Modo trackpad" : "Modo táctil",
                               highlighted: session.mode == .touch) {
                         session.mode = session.mode == .trackpad ? .touch : .trackpad
                     }
-                    // Modo Mac: pantalla arriba, teclado y trackpad abajo.
-                    keyButton(systemImage: "laptopcomputer") { setLayout(.mac) }
-                    // Mitad y mitad: pantalla del Mac + archivos del iPhone para arrastrar.
-                    keyButton(systemImage: "rectangle.split.2x1") { setLayout(.files) }
+                    // Modo notebook: pantalla arriba, teclado y trackpad abajo.
+                    keyButton(systemImage: "laptopcomputer", label: "Modo notebook") { setLayout(.mac) }
+                    // Mitad y mitad: pantalla del Mac + archivos de este dispositivo para arrastrar.
+                    keyButton(systemImage: "rectangle.split.2x1", label: "Mitad y mitad") { setLayout(.files) }
                     Menu {
                         ShortcutsMenuContent(onHelp: { showHelp = true })
                     } label: {
                         keyLabel(systemImage: "command")
                     }
+                    .accessibilityLabel("Atajos del Mac")
                     // Pellizcá la pantalla para hacer zoom; este botón lo vuelve a 1x.
-                    keyButton(systemImage: "minus.magnifyingglass") { session.screenView.resetZoom() }
-                    keyButton(systemImage: toolbarExpanded ? "chevron.down" : "chevron.up") {
+                    keyButton(systemImage: "minus.magnifyingglass", label: "Restablecer zoom") {
+                        session.screenView.resetZoom()
+                    }
+                    keyButton(systemImage: "questionmark", label: "Ayuda") { showHelp = true }
+                    keyButton(systemImage: toolbarExpanded ? "chevron.down" : "chevron.up",
+                              label: toolbarExpanded ? "Menos teclas" : "Más teclas") {
                         withAnimation(.snappy) { toolbarExpanded.toggle() }
                     }
-                    keyButton(systemImage: "xmark") { session.disconnect() }
+                    keyButton(systemImage: "xmark", label: "Desconectar") { confirmDisconnect = true }
+                        .confirmationDialog("¿Desconectar del Mac?", isPresented: $confirmDisconnect,
+                                            titleVisibility: .visible) {
+                            Button("Desconectar", role: .destructive) { session.disconnect() }
+                            Button("Cancelar", role: .cancel) {}
+                        }
                 }
                 .padding(.horizontal, 10)
             }
@@ -330,6 +428,7 @@ struct RemoteView: View {
         } label: {
             keyLabel(text: "fn")
         }
+        .accessibilityLabel("Teclas de función")
     }
 
     // MARK: Botones
@@ -338,20 +437,28 @@ struct RemoteView: View {
         Rectangle().fill(.white.opacity(0.15)).frame(width: 1, height: 22)
     }
 
-    private func modifierButton(_ symbol: String, _ modifier: KeyModifiers) -> some View {
-        keyButton(symbol, highlighted: session.stickyModifiers.contains(modifier)) {
+    private func modifierButton(_ symbol: String, _ modifier: KeyModifiers, label: String) -> some View {
+        keyButton(symbol, label: label, highlighted: session.stickyModifiers.contains(modifier)) {
             session.toggleModifier(modifier)
         }
     }
 
-    private func keyButton(_ text: String, highlighted: Bool = false, action: @escaping () -> Void) -> some View {
+    /// `label` es lo que lee VoiceOver.
+    private func keyButton(_ text: String, label: String, highlighted: Bool = false,
+                           action: @escaping () -> Void) -> some View {
         Button(action: action) { keyLabel(text: text, highlighted: highlighted) }
             .buttonStyle(.plain)
+            .accessibilityLabel(Text(label))
+            .accessibilityAddTraits(highlighted ? .isSelected : [])
     }
 
-    private func keyButton(systemImage: String, highlighted: Bool = false, action: @escaping () -> Void) -> some View {
+    /// `label` es lo que lee VoiceOver (los botones con ícono no tienen texto propio).
+    private func keyButton(systemImage: String, label: String, highlighted: Bool = false,
+                           action: @escaping () -> Void) -> some View {
         Button(action: action) { keyLabel(systemImage: systemImage, highlighted: highlighted) }
             .buttonStyle(.plain)
+            .accessibilityLabel(Text(label))
+            .accessibilityAddTraits(highlighted ? .isSelected : [])
     }
 
     private func keyLabel(text: String? = nil, systemImage: String? = nil, highlighted: Bool = false) -> some View {

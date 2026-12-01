@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Política de privacidad · Remote Duo</title>
+<meta name="description" content="Política de privacidad de Remote Duo para iPhone, iPad y Mac. No juntamos datos: todo viaja cifrado directo entre tus dispositivos.">
+<link rel="alternate" hreflang="en" href="https://balosky.com/remoteduo/privacy">
+<style>
+  :root {
+    --bg: #ffffff; --fg: #111111; --muted: #5c5c5c; --line: #e6e6e6;
+    --card: #f6f6f4; --accent: #FA5D29;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0b0b0b; --fg: #f2f2f2; --muted: #a3a3a3; --line: #262626; --card: #161616; }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 17px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 40px 16px 72px; }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 20px; margin-bottom: 28px; }
+  .eyebrow { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin: 0 0 8px; }
+  h1 { font-size: clamp(28px, 6vw, 40px); line-height: 1.15; margin: 0 0 10px; letter-spacing: -0.02em; }
+  h2 { font-size: 21px; line-height: 1.3; margin: 36px 0 8px; letter-spacing: -0.01em; }
+  h3 { font-size: 17px; margin: 20px 0 4px; }
+  p, li { color: var(--fg); }
+  .muted { color: var(--muted); font-size: 15px; }
+  ul { padding-left: 1.2em; }
+  li { margin: 6px 0; }
+  a { color: var(--accent); text-underline-offset: 2px; }
+  code { font: 15px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--card); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+  .summary { background: var(--card); border-radius: 16px; padding: 18px 20px; margin: 0 0 8px; }
+  .summary p { margin: 0 0 8px; }
+  .summary ul { margin: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 12px 0; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; }
+  .table-wrap { overflow-x: auto; }
+  footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .lang { float: right; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a class="lang" href="/remoteduo/privacy" hreflang="en" lang="en">English</a>
+    <p class="eyebrow"><span class="app">Remote Duo</span></p>
+    <h1>Política de privacidad</h1>
+    <p class="muted">Vigente desde el 1 de diciembre de 2026. Aplica a <span class="app">Remote Duo</span> para iPhone y iPad y a <span class="app">Remote Duo</span> para Mac.</p>
+  </header>
+
+  <section class="summary" aria-label="Resumen">
+    <p><strong>En pocas palabras:</strong></p>
+    <ul>
+      <li>No juntamos ningún dato tuyo. No hay cuentas, servidores propios, analíticas, publicidad ni rastreo.</li>
+      <li>La pantalla del Mac, lo que tocás y escribís, el portapapeles, los archivos y el dictado viajan <strong>solo entre tus propios dispositivos</strong>, por una conexión cifrada (TLS) que se autentica con un código de vinculación.</li>
+      <li>El dictado usa el reconocimiento de voz de Apple. Si tu dispositivo no puede hacerlo solo, Apple puede procesar el audio en sus servidores.</li>
+      <li>Los archivos que mandás quedan en tus dispositivos, y vos decidís cuándo borrarlos.</li>
+    </ul>
+  </section>
+
+  <h2>1. Quién es responsable</h2>
+  <p><span class="app">Remote Duo</span> es desarrollada por Santiago Balosky (balosky.com), en Argentina. Si tenés preguntas sobre esta política, escribinos a <a href="mailto:soporte@balosky.com">soporte@balosky.com</a>.</p>
+
+  <h2>2. Qué datos juntamos</h2>
+  <p><strong>Ninguno.</strong> No recibimos, guardamos, vendemos ni compartimos datos personales. La app no necesita cuenta ni registro, no incluye kits de analíticas, de publicidad ni de reportes de fallos de terceros, y no usa identificadores de publicidad. Tampoco te rastreamos entre apps o sitios web.</p>
+  <p>Si nos escribís por correo, vamos a usar tu dirección y lo que nos cuentes solo para responderte. Podés pedirnos que borremos esos mensajes cuando quieras.</p>
+
+  <h2>3. Qué viaja entre tus dispositivos</h2>
+  <p>Para que puedas controlar tu Mac, la app intercambia esta información <strong>directamente entre tu iPhone o iPad y tu Mac</strong>. No pasa por ningún servidor nuestro:</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Qué</th><th>De dónde a dónde</th><th>Para qué</th></tr></thead>
+    <tbody>
+      <tr><td>Imagen de la pantalla del Mac (video) y posición del puntero</td><td>Mac → iPhone/iPad</td><td>Que veas tu Mac en vivo.</td></tr>
+      <tr><td>Toques, gestos, mouse y teclado</td><td>iPhone/iPad → Mac</td><td>Mover el puntero, hacer clic y escribir en el Mac.</td></tr>
+      <tr><td>Texto dictado (ya convertido a texto)</td><td>iPhone/iPad → Mac</td><td>Escribirlo en el Mac donde esté el cursor.</td></tr>
+      <tr><td>Portapapeles (texto, imágenes, archivos)</td><td>En los dos sentidos, solo cuando lo pedís</td><td>Copiar y pegar entre dispositivos.</td></tr>
+      <tr><td>Archivos que arrastrás o elegís</td><td>En los dos sentidos, solo cuando lo pedís</td><td>Pasar archivos entre el Mac y el iPhone/iPad.</td></tr>
+      <tr><td>Nombre del dispositivo y un identificador aleatorio de este dispositivo</td><td>iPhone/iPad → Mac</td><td>Que el Mac te muestre quién se conecta y recuerde que aprobaste ese dispositivo.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>La conexión está cifrada con TLS y se autentica con un código de vinculación de 12 caracteres que genera tu Mac. Sin ese código, nadie puede conectarse. Además, la primera vez que un dispositivo se conecta, tenés que aprobarlo en el Mac.</p>
+  <p>En la misma red Wi‑Fi, el Mac se anuncia en la red local (Bonjour) con su nombre para que el iPhone lo encuentre. Si usás la app desde fuera de tu casa, la conexión pasa por tu propia VPN (por ejemplo, Tailscale). Esa VPN es un servicio aparte, con su propia política de privacidad.</p>
+
+  <h2>4. Dictado («Habla para escribir»)</h2>
+  <p>Cuando tocás el micrófono, la app usa el reconocimiento de voz de Apple (framework Speech) para convertir tu voz en texto. Si tu dispositivo puede reconocer el idioma por sí solo, el audio no sale del dispositivo. Si no puede, Apple puede procesar el audio en sus servidores, según su propia política de privacidad: <a href="https://www.apple.com/legal/privacy/data/en/ask-siri-dictation/" rel="noopener">Siri, Dictado y privacidad</a> (en inglés) y <a href="https://www.apple.com/legal/privacy/" rel="noopener">Privacidad de Apple</a>. Nosotros no recibimos ni guardamos el audio ni el texto. El texto solo se manda a tu Mac cuando tocás Enviar.</p>
+
+  <h2>5. Dónde quedan los archivos</h2>
+  <ul>
+    <li><strong>En el iPhone o iPad:</strong> los archivos que llegan del Mac se guardan en la bandeja de la app (carpeta <code>Documentos/Bandeja</code>, visible en la app Archivos › En mi iPhone › <span class="app">Remote Duo</span> › Bandeja).</li>
+    <li><strong>En el Mac:</strong> los archivos que llegan del iPhone o iPad se guardan en la carpeta Descargas › <span class="app">Remote Duo</span> (<code>~/Downloads</code>).</li>
+  </ul>
+  <p>Esos archivos son tuyos: quedan ahí hasta que los borres vos. La app no los sube a ningún lado.</p>
+
+  <h2>6. Permisos que pide la app</h2>
+  <h3>En el iPhone o iPad</h3>
+  <ul>
+    <li><strong>Red local:</strong> para encontrar tu Mac en la red Wi‑Fi y conectarse a él.</li>
+    <li><strong>Micrófono:</strong> solo mientras usás «Habla para escribir».</li>
+    <li><strong>Reconocimiento de voz:</strong> para convertir lo que decís en texto.</li>
+  </ul>
+  <p>Si elegís fotos o archivos para mandar, se usa el selector del sistema: la app solo accede a lo que elegís.</p>
+  <h3>En el Mac</h3>
+  <ul>
+    <li><strong>Grabación de pantalla:</strong> para mandar la imagen de tu pantalla a tu iPhone o iPad.</li>
+    <li><strong>Accesibilidad:</strong> para mover el mouse, hacer clic y escribir en el Mac según lo que hacés en el iPhone o iPad.</li>
+    <li><strong>Red local:</strong> para que tu iPhone o iPad encuentre el Mac.</li>
+    <li><strong>Carpeta Descargas:</strong> para guardar los archivos que recibís.</li>
+  </ul>
+  <p>La app del Mac se anuncia en la red local mientras está abierta, para que tu iPhone o iPad la encuentre. Solo captura la pantalla y aplica el mouse y el teclado mientras hay un dispositivo aprobado conectado.</p>
+
+  <h2>7. Cuánto tiempo se guarda y cómo borrarlo</h2>
+  <ul>
+    <li>El video, la entrada, el portapapeles y el dictado no se guardan: se usan en el momento.</li>
+    <li>En tus dispositivos quedan los ajustes de la app, el código de vinculación (en el Llavero, sin copia en iCloud) y, en el Mac, la lista de dispositivos aprobados.</li>
+    <li><strong>iPhone o iPad:</strong> en la pantalla de conexión, «Olvidar datos» borra el código de vinculación, la dirección del Mac, el nombre que le pusiste al dispositivo y su identificador (el Mac te va a pedir que lo apruebes de nuevo). Al borrar la app se eliminan sus ajustes y la bandeja. iOS puede conservar en el Llavero el código y el identificador después de desinstalar (por eso el identificador puede seguir siendo el mismo si reinstalás la app). Si querés borrarlos también, tocá «Olvidar datos» antes de desinstalar.</li>
+    <li><strong>Mac:</strong> tocá «Quitar» en la lista de dispositivos aprobados. Para borrar todo, eliminá la app, la carpeta Descargas › <span class="app">Remote Duo</span> y, si querés, el ítem <code>com.santiagobalosky.remoto</code> en la app Acceso a Llaveros.</li>
+  </ul>
+
+  <h2>8. Cómo retirar tu consentimiento</h2>
+  <ul>
+    <li><strong>iPhone o iPad:</strong> Ajustes › Privacidad y seguridad › Red local, Micrófono o Reconocimiento de voz, y desactivá <span class="app">Remote Duo</span>. También podés hacerlo en Ajustes › <span class="app">Remote Duo</span>.</li>
+    <li><strong>Mac:</strong> Ajustes del Sistema › Privacidad y seguridad › Grabación de pantalla y audio del sistema (o Grabación de pantalla) y Accesibilidad, y desactivá <span class="app">Remote Duo</span>.</li>
+    <li>Para que un iPhone o iPad deje de poder conectarse, tocá «Quitar» en la app del Mac o generá un código nuevo.</li>
+  </ul>
+
+  <h2>9. Menores</h2>
+  <p>La app no está dirigida a menores de 13 años y no junta datos de nadie, tampoco de menores.</p>
+
+  <h2>10. Tus derechos</h2>
+  <p>Como no guardamos datos tuyos, no tenemos nada que darte, corregir o borrar. Si creés que tenemos algún dato tuyo (por ejemplo, un correo que nos mandaste), escribinos y lo resolvemos. En Argentina, la Agencia de Acceso a la Información Pública es la autoridad de control de la Ley 25.326.</p>
+
+  <h2>11. Cambios en esta política</h2>
+  <p>Si cambiamos algo, vamos a publicar la nueva versión en esta página con su fecha. Si un cambio afecta cómo se tratan tus datos, también lo vamos a avisar en las notas de la versión de la app.</p>
+
+  <h2>12. Contacto</h2>
+  <p><a href="mailto:soporte@balosky.com">soporte@balosky.com</a> · <a href="/remoteduo/soporte">Página de soporte</a></p>
+
+  <footer class="muted">
+    <p>© 2026 Santiago Balosky. <span class="app">Remote Duo</span> no está afiliada a Apple Inc. Mac, iPhone e iPad son marcas de Apple Inc.</p>
+  </footer>
+</main>
+<script>
+  // Para renombrar la app, cambiá solo esta línea (y el texto de respaldo, para quien no tenga JavaScript).
+  var APP_NAME = "Remote Duo";
+  document.querySelectorAll(".app").forEach(function (el) { el.textContent = APP_NAME; });
+  document.title = "Política de privacidad · " + APP_NAME;
+</script>
+</body>
+</html>

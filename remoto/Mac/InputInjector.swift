@@ -3,7 +3,7 @@ import CoreGraphics
 import AppKit
 
 /// Convierte los eventos del iPhone en eventos reales de mouse y teclado.
-/// Requiere el permiso de Accesibilidad.
+/// Requiere el permiso para controlar la computadora (Accesibilidad / envío de eventos).
 final class InputInjector {
     private let source = CGEventSource(stateID: .hidSystemState)
     private var buttonsDown: Set<MouseButton> = []
@@ -16,9 +16,11 @@ final class InputInjector {
 
     func handle(_ event: InputEvent, display: CGDirectDisplayID) {
         let bounds = CGDisplayBounds(display)
-        func point(_ x: Double, _ y: Double) -> CGPoint {
-            CGPoint(x: bounds.minX + min(max(x, 0), 1) * (bounds.width - 1),
-                    y: bounds.minY + min(max(y, 0), 1) * (bounds.height - 1))
+        func point(_ rawX: Double, _ rawY: Double) -> CGPoint {
+            let x = rawX.isFinite ? rawX : 0.5
+            let y = rawY.isFinite ? rawY : 0.5
+            return CGPoint(x: bounds.minX + min(max(x, 0), 1) * (bounds.width - 1),
+                           y: bounds.minY + min(max(y, 0), 1) * (bounds.height - 1))
         }
 
         switch event {
@@ -48,6 +50,8 @@ final class InputInjector {
             press(CGKeyCode(code), modifiers: modifiers)
 
         case let .text(text):
+            // Textos enormes se teclean de a un carácter y bloquearían la cola: se ignoran.
+            guard text.count <= Wire.maxTextLength else { return }
             type(text)
         }
     }
@@ -99,10 +103,15 @@ final class InputInjector {
         e.post(tap: .cghidEventTap)
     }
 
+    /// Tope por evento: Int32(Double) atrapa (crash) si el valor no entra o no es finito.
+    private static let maxScrollDelta = 10_000.0
+
     private func scroll(dx: Double, dy: Double, phase: ScrollPhase) {
+        guard dx.isFinite, dy.isFinite else { return }
+        let limit = Self.maxScrollDelta
         // Acumulamos la parte decimal para no perder precisión en scrolls lentos.
-        let totalX = dx + scrollRemainder.x
-        let totalY = dy + scrollRemainder.y
+        let totalX = min(max(dx + scrollRemainder.x, -limit), limit)
+        let totalY = min(max(dy + scrollRemainder.y, -limit), limit)
         let ix = totalX.rounded(.towardZero)
         let iy = totalY.rounded(.towardZero)
         scrollRemainder = CGPoint(x: totalX - ix, y: totalY - iy)

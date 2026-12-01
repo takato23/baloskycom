@@ -1,107 +1,130 @@
-# Remote Duo
+# Remote Duo (proyecto «Remoto»)
 
-Controlá tu Mac desde el iPhone o el iPad: pantalla en vivo, trackpad, teclado, dictado,
-gestos del Mac y acceso desde cualquier lugar con Tailscale.
+Controlá tu propio Mac desde el iPhone o el iPad. Ves la pantalla en vivo y lo manejás con
+trackpad, teclado, dictado, gestos del Mac y archivos. Funciona en tu Wi‑Fi, o desde
+cualquier lugar con tu propia VPN (por ejemplo, Tailscale).
 
-**Pensada para el iPhone Duo:** plegalo a medias como una notebook y se convierte en una
-Mac chiquita. Arriba ves la pantalla del Mac, y abajo tenés un teclado tipo MacBook y un
-trackpad. En cualquier otro iPhone, el botón 💻 de la barra activa el mismo *Modo Mac*.
-
-Son dos apps:
+Son dos apps que se hablan directo, sin servidores de por medio:
 
 | App | Qué hace |
 |---|---|
-| **Remote Duo para Mac** (barra de menú) | Captura la pantalla (ScreenCaptureKit) → H.264 por hardware en modo baja latencia → la manda por red. Recibe mouse y teclado y los aplica con CGEvent. |
-| **Remote Duo** (iOS / iPadOS) | Muestra el video, convierte tus gestos en mouse/teclado y descubre Macs en la red (Bonjour). |
+| **Remote Duo** (iOS / iPadOS, App Store) | Muestra el video, convierte tus gestos en mouse y teclado, manda archivos y dictado, y encuentra los Macs de tu red (Bonjour) o se vincula escaneando un QR. |
+| **Remote Duo para Mac** (barra de menú, Developer ID, gratis) | Captura la pantalla con ScreenCaptureKit, la codifica en H.264 por hardware en modo de baja latencia y la manda por la red. Recibe el mouse y el teclado y los aplica con CGEvent. Muestra el código y el QR, y aprueba los dispositivos. |
 
-La conexión va cifrada con TLS y una clave derivada del **código de vinculación** que muestra
-el Mac. Sin el código correcto, el Mac rechaza la conexión.
+El nombre visible sale de un solo lugar: `APP_DISPLAY_NAME` en `project.yml`. El código lo
+lee con `AppInfo.name`, y los textos de permisos con `$(APP_DISPLAY_NAME)`. Nunca escribas
+el nombre a mano en un texto.
+
+**Modo notebook:** tocá el botón de la notebook y la pantalla se reparte. Arriba ves el
+Mac, y abajo tenés un teclado tipo notebook y un trackpad. En un iPhone plegable, como el
+iPhone Duo, queda como una notebook chiquita.
+
+---
 
 ## Requisitos
 
-- Mac con macOS 14 o posterior y Xcode 15 o posterior
-- iPhone/iPad con iOS 17 o posterior. Para que el *Modo Mac* se active solo al
-  plegar el iPhone Duo, hace falta Xcode 27.1 (SDK de iOS 27.1).
-- [XcodeGen](https://github.com/yonaskolb/XcodeGen): `brew install xcodegen`
-- Tu cuenta de Apple Developer
+- Mac con **macOS 14** o posterior y **Xcode 26** o posterior.
+  - Para compilar con las APIs del pliegue del iPhone Duo (`IPHONE_DUO_APIS`) y para
+    subir al App Store hace falta **Xcode 27.1** (SDK de iOS 27.1).
+- iPhone o iPad con **iOS / iPadOS 17** o posterior.
+- [XcodeGen](https://github.com/yonaskolb/XcodeGen) para generar el proyecto.
+- Cuenta del Apple Developer Program (Team ID `7XR484CXG5` en `project.yml`).
 
-## Instalación
+## Compilar
 
-1. Abrí `project.yml` y completá dos líneas:
-   - `DEVELOPMENT_TEAM`: tu Team ID (developer.apple.com › Account › Membership details)
-   - `BUNDLE_ID_PREFIX`: algo único, por ejemplo `com.tunombre.remoto`
-2. Generá el proyecto y abrilo:
+1. Revisá en `project.yml`:
+   - `DEVELOPMENT_TEAM`: tu Team ID.
+   - `BUNDLE_ID_PREFIX`: hoy `com.santiagobalosky.remoto`. Las apps quedan `.ios` y `.mac`.
+   - `APP_DISPLAY_NAME`: el nombre visible.
+   - `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`: subí el build en cada envío.
+2. Instalá XcodeGen y generá el proyecto:
    ```sh
+   brew install xcodegen
    xcodegen generate
    open Remoto.xcodeproj
    ```
-3. **App del Mac**: elegí el esquema `RemotoMac` › *My Mac* › Run (⌘R). Aparece un ícono
-   de pantalla en la barra de menú.
-   - Tocá **Permitir** en *Grabación de pantalla* y en *Accesibilidad*, y activá
-     *Remote Duo* en Ajustes del Sistema. Después de dar permiso de grabación, cerrá y
-     volvé a abrir la app.
-   - Recomendado: *Product › Archive › Distribute App › Custom › Copy App* y copiá
-     `Remote Duo.app` a `/Applications`. Activá *Abrir al iniciar sesión* en el menú.
-     Así los permisos quedan fijos y no dependés de Xcode.
-4. **App del iPhone**: conectá el iPhone, elegí el esquema `Remoto` y tu dispositivo, y
-   ejecutá con Run. La primera vez, iOS te pide permiso de *Red local*: aceptalo.
-   - Con cuenta paga la app instalada dura 1 año. Con cuenta gratis, 7 días.
+   Sin Homebrew, bajá el binario. `scripts/release-mac.sh` también lo busca ahí:
+   ```sh
+   curl -L -o /tmp/xcodegen.zip \
+     https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+   unzip -o -q /tmp/xcodegen.zip -d /tmp
+   /tmp/xcodegen/bin/xcodegen generate
+   ```
+   `Remoto.xcodeproj` y los `Info.plist` se generan, así que no van al repositorio.
+3. **App de iOS:** esquema `Remoto` › tu iPhone o iPad › Run. La primera vez, iOS pide
+   permiso de *Red local*: aceptalo.
 
-## Conectarse
+### Instalar la app del Mac
 
-- **Misma red Wi-Fi**: el Mac aparece solo en *Macs en esta red*. Ingresá el código y tocalo.
-- **Desde cualquier lugar**: instalá [Tailscale](https://tailscale.com) en el Mac y en el
-  iPhone con la misma cuenta. En Remoto escribí la IP `100.x.y.z` del Mac (la ves en el
-  menú de Remoto Mac, marcada como *Tailscale*) o su nombre MagicDNS.
-- Calidad: *Ahorro* (1280 px, 30 fps, 3 Mbps), *Normal* (1680 px, 60 fps, 8 Mbps),
+- **Para desarrollo:** esquema `RemotoMac` › *My Mac* › Run (⌘R). Aparece un ícono de
+  pantalla en la barra de menú y se abre una ventana.
+  - Dale **Grabación de pantalla** (después tocá *Reabrir*) y **Accesibilidad**.
+  - macOS ata los permisos a la firma de la app. Si cada compilación de Xcode te los
+    vuelve a pedir, instalala fija: *Product › Archive › Distribute App › Custom › Copy App*,
+    copiá la `.app` a `/Applications` y activá *Abrir al iniciar sesión*.
+- **Para publicar** (Developer ID + notarización + DMG):
+  ```sh
+  scripts/release-mac.sh
+  ```
+  Genera el proyecto, archiva en Release, exporta con Developer ID
+  (`scripts/ExportOptions.plist`), notariza y engrapa la app, arma un DMG con el atajo a
+  Aplicaciones, y notariza y engrapa el DMG. El resultado queda en
+  `build/release-mac/<Nombre>-<versión>.dmg`. Antes hay que guardar una sola vez las
+  credenciales con `xcrun notarytool store-credentials "RemoteDuoNotary" …`. Las
+  instrucciones completas están al principio del script.
+
+### Pruebas
+
+La lógica pura de `Shared/` (vinculación, mensajes, recepción de archivos) tiene pruebas
+que corren en Linux con Docker:
+
+```sh
+Tests/linux/run.sh
+```
+
+Lo que usa frameworks de Apple (Network, ScreenCaptureKit, UIKit) se prueba en
+dispositivos reales.
+
+---
+
+## Vincular un iPhone o iPad
+
+1. Abrí la app en el Mac y tocá **Mostrar código**. Aparecen un QR, el código de
+   vinculación (`XXXX-XXXX-XXXX`) y las direcciones del Mac.
+2. En el iPhone, elegí una forma:
+   - **QR:** apuntá la app Cámara al QR. Es un enlace `remoteduo://pair?h=…&p=7420&c=…&n=…`
+     que abre la app, guarda el código y se conecta.
+   - **Lista y código:** elegí el Mac en *En esta red Wi‑Fi* y escribí el código.
+   - **A mano:** en *Con la dirección*, escribí la IP o el nombre del Mac (con Tailscale,
+     la `100.x` o su nombre MagicDNS) y el código.
+3. **Aprobación:** la primera vez, el Mac pregunta «*dispositivo* quiere controlar este
+   Mac». Elegí *Permitir* o *Rechazar*. Mientras tanto, el iPhone muestra «Aceptá la
+   conexión en tu Mac», y el Mac no transmite ni acepta entrada. Los dispositivos aprobados
+   aparecen en la lista del Mac. **Quitar** revoca uno, y si está conectado lo desconecta.
+   Si nadie responde en 2 minutos, el pedido se cae. Se usa un dispositivo por vez: cuando
+   se conecta otro dispositivo aprobado, el anterior ve «Se conectó *X* a este Mac» y no
+   se reconecta solo.
+4. El botón de **código nuevo** cambia el código: hace falta el nuevo para volver a
+   conectarse.
+
+---
+
+## Funciones
+
+### Conexión
+
+- Encuentra los Macs en la red local (Bonjour `_remoto._tcp`, puerto 7420), o se conecta
+  por IP o nombre.
+- Calidad: *Ahorro* (1280 px, 30 fps, 3 Mbps), *Normal* (1680 px, 60 fps, 8 Mbps) y
   *Alta* (2560 px, 60 fps, 16 Mbps). Con datos móviles, usá Ahorro.
+- **Bitrate adaptativo:** si la red no da abasto, el Mac baja la calidad en vez de acumular
+  demora, y la vuelve a subir de a poco.
+- **Reconexión automática:** si la conexión se cae con la app abierta, hace hasta 3 intentos
+  (1 s, 2 s, 4 s) mostrando «Reconectando…».
+- **Pausa en segundo plano:** si salís de la app, el Mac deja de codificar y de mandar video.
+- Se conecta un dispositivo a la vez.
 
-## Mitad y mitad: archivos entre el Mac y el iPhone
-
-Abrí el Duo como un libro (o tocá el botón ◫ de la barra) y queda **el Mac en una mitad y
-el iPhone en la otra**. También funciona con Remoto en Split View al lado de otra app.
-
-- **Del iPhone al Mac**: arrastrá un archivo desde la bandeja, Fotos, Archivos o cualquier
-  app, y soltalo sobre la pantalla del Mac. Mientras arrastrás, el puntero del Mac sigue al
-  dedo. El archivo **cae justo donde lo soltaste**: el Mac lo guarda en
-  *Descargas › Remote Duo*, lo copia y hace clic + ⌘V en ese punto. Así entra en esa carpeta del
-  Finder, en el escritorio o adjunto en un mail o chat. El texto y los links se pegan igual.
-- **Del Mac al iPhone**: en la mitad del Mac, arrastrá un archivo del Finder y llevá el dedo
-  hasta el panel del iPhone. Al soltar, el arrastre se cancela en el Mac y el archivo viaja
-  a la **bandeja**. Las carpetas llegan como .zip. Desde la bandeja lo arrastrás a
-  WhatsApp, Mail, Fotos u otra app, o lo compartís.
-- **Portapapeles**: copiá en el Mac (⌘C) y tocá **+ › Traer lo copiado en el Mac**.
-  Funciona con texto, imágenes y archivos. También al revés.
-- La bandeja también aparece en la app **Archivos › En mi iPhone › Remote Duo › Bandeja**.
-
-## Optimizaciones
-
-- **Bitrate adaptativo**: si la red no da abasto, el Mac baja la calidad del video en vez de
-  acumular demora, y la vuelve a subir de a poco cuando la red se recupera.
-- **Pausa en segundo plano**: si salís de la app, el Mac deja de codificar y mandar video.
-- Las transferencias van por partes de 256 KB, con una sola parte en vuelo a la vez, así
-  la pantalla sigue fluida mientras se copia un archivo grande.
-
-## Modo Mac (iPhone Duo)
-
-Abrí el Duo a medias como una notebook, con la mitad de abajo apoyada en la mesa. La app detecta el
-pliegue con las *reserved regions* de iOS 27.1 y reparte la pantalla:
-
-- **Arriba**: la pantalla del Mac. Tocás directo donde querés hacer clic.
-- **Abajo**: teclado completo con ñ, ⌘ ⌥ ⌃ y flechas (⌫ y las flechas repiten si las
-  mantenés), y en el medio un trackpad que funciona como el de una MacBook. A los
-  costados están el micrófono, la ayuda, los atajos (⌘) y la salida del modo Mac.
-
-Las letras y los símbolos se escriben como texto, así que salen bien con cualquier
-distribución de teclado del Mac. Con ⌘ ⌥ ⌃ activos se mandan como atajo (⌘C, ⌘V…).
-
-> Si tu Xcode no tiene el SDK de iOS 27.1, o el archivo `iOS/DuoSupport.swift` no
-> compila, sacá `IPHONE_DUO_APIS` de `project.yml` y volvé a correr
-> `xcodegen generate`. El Modo Mac sigue andando con el botón 💻.
-
-## Gestos
-
-**Modo trackpad** (el predeterminado):
+### Modo trackpad (el predeterminado)
 
 | Gesto | Acción |
 |---|---|
@@ -114,30 +137,132 @@ distribución de teclado del Mac. Con ⌘ ⌥ ⌃ activos se mandan como atajo (
 | 3 dedos ← / → | Cambiar de escritorio |
 | 3 dedos ↑ / ↓ | Mission Control / App Exposé |
 
-**Modo táctil** (botón 🖐): tocás donde querés hacer clic, arrastrar arrastra y mantener
-hace clic derecho.
+**Modo táctil** (botón de la mano): tocás donde querés hacer clic, arrastrar arrastra y
+mantener hace clic derecho.
 
-**Habla para escribir**: tocá el micrófono 🎙 de la barra, hablá, mirá el texto en vivo y
-tocá *Enviar*. Se escribe en el Mac donde esté el cursor.
+### Escribir
 
-**Teclado**: el botón ⌨️ abre el teclado de iOS. El dictado del teclado también funciona. ⌘ ⌥ ⌃ ⇧ quedan fijos hasta
-la próxima tecla, por ejemplo ⌘ y después `c` = copiar. El botón ⌘ tiene atajos
-(Spotlight, cambiar de app, captura de pantalla…) y `fn` tiene F1–F12.
+- **Teclado:** el botón del teclado abre el de iOS, y lo que escribís aparece en el Mac.
+  ⌘ ⌥ ⌃ ⇧ quedan fijos hasta la próxima tecla (⌘ y después `c` = copiar).
+- **Atajos (menú ⌘):** Spotlight, cambiar de app, cerrar ventana, copiar, pegar, deshacer,
+  captura de pantalla, bloquear pantalla, Mission Control, escritorios y F1–F12.
+- **Habla para escribir:** tocá el micrófono, hablá, mirá el texto en vivo y tocá *Enviar*.
+  Se escribe en el Mac donde esté el cursor. Usa el idioma del dispositivo y, si el
+  dispositivo lo permite, reconoce la voz sin conexión.
+- El texto se manda como texto, así que tildes, ñ y emojis salen bien con cualquier
+  distribución de teclado del Mac.
+
+### Modo notebook
+
+Botón de la notebook: arriba la pantalla del Mac (tocás directo donde querés hacer clic) y
+abajo un teclado completo con ñ, ⌘ ⌥ ⌃ y flechas (⌫ y las flechas repiten si las mantenés),
+más un trackpad en el medio. A los costados quedan el micrófono, la ayuda, los atajos y la
+salida.
+
+La detección automática del pliegue del iPhone Duo (*reserved regions* del SDK de iOS 27.1,
+en `iOS/DuoSupport.swift`) está **apagada**. Para activarla, agregá `IPHONE_DUO_APIS` a
+`SWIFT_ACTIVE_COMPILATION_CONDITIONS` del target `Remoto` en `project.yml`, pero solo
+después de confirmar con Xcode 27.1 el nombre real de la API. Sin esa marca, todo se
+activa con los botones, y los textos de ayuda que hablan del pliegue no aparecen.
+
+### Mitad y mitad: archivos
+
+Botón de pantalla partida: el Mac en una mitad y el panel de archivos en la otra. También
+funciona con la app en Split View.
+
+- **Del iPhone al Mac:** arrastrá un archivo desde la bandeja, Fotos, Archivos u otra app y
+  soltalo sobre la pantalla del Mac. Mientras arrastrás, el puntero del Mac sigue al dedo.
+  El Mac lo guarda en *Descargas › Remote Duo*, lo copia y hace clic + ⌘V en ese punto: cae
+  en esa carpeta, en el escritorio o adjunto en un mail o chat. El texto y los links se pegan.
+- **Del Mac al iPhone:** arrastrá un archivo en el Finder y llevá el dedo hasta el panel.
+  Al soltar, el archivo viaja a la **bandeja**. Las carpetas llegan como .zip.
+- **Menú +:** mandar fotos, videos o archivos, traer lo copiado en el Mac y copiar al Mac
+  lo copiado acá. Funciona con texto, imágenes y archivos.
+- La bandeja también está en **Archivos › En mi iPhone › Remote Duo › Bandeja**.
+- Las transferencias van en partes de 256 KB, con una sola en vuelo, para que la pantalla
+  siga fluida. Se leen en una cola propia, no en la de la conexión.
+
+---
+
+## Modelo de seguridad
+
+- **Código de vinculación:** 12 símbolos de un alfabeto de 31 sin caracteres ambiguos
+  (`ABCDEFGHJKMNPQRSTUVWXYZ23456789`), unos 59 bits. Lo genera el Mac y se guarda en el
+  Llavero (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, sin iCloud ni backups) en
+  los dos dispositivos.
+- **Clave:** PBKDF2‑HMAC‑SHA256 con 300.000 iteraciones y sal fija `remoto-psk-v2` deriva una
+  PSK de 32 bytes a partir del código (`Shared/PairingKDF.swift`). Se calcula fuera del hilo
+  principal, una vez por código.
+- **Canal:** TLS 1.2 con PSK (`TLS_PSK_WITH_AES_128_GCM_SHA256`) de Network.framework. Sin
+  el código correcto, el handshake falla y la conexión nunca llega a la app.
+- **Aprobación por dispositivo:** cada dispositivo manda un identificador aleatorio (en el
+  Llavero; «Olvidar datos» lo borra). Un dispositivo nuevo queda en espera, aparte, hasta
+  que lo apruebes en el Mac: no desplaza a la sesión que ya está conectada, no hay video y
+  no se acepta entrada ni archivos. Lo aprobado se puede revocar (*Quitar*).
+- **Enlaces de vinculación:** el esquema es propio (`remoteduo://`, no uno genérico que
+  otra app pueda reclamar), y la app de iOS pide confirmación antes de conectarse a lo que
+  trae un enlace. El código y la dirección se guardan recién cuando la conexión funciona.
+- **Contra ataques:**
+  - Una conexión nueva nunca tira la sesión activa antes de autenticarse.
+  - Después de 5 fallos, ese host queda bloqueado 60 segundos.
+  - Se limitan las conexiones pendientes, el texto (10.000 caracteres) y las transferencias
+    entrantes (4 a la vez).
+  - Antes de aceptar un archivo se revisa el espacio libre, dejando siempre 200 MB.
+  - El listener del Mac no usa AWDL.
+- **Límite conocido:** no hay *forward secrecy*. Si alguien graba el tráfico y después
+  consigue el código, podría descifrarlo. Si sospechás que el código se filtró, generá
+  uno nuevo.
+
+## Privacidad
+
+No juntamos ningún dato: no hay cuentas, servidores, analíticas, publicidad ni rastreo. La
+pantalla, la entrada, el portapapeles, los archivos y el dictado viajan solo entre tus
+dispositivos. El dictado usa el reconocimiento de voz de Apple: si el dispositivo no puede
+hacerlo solo, Apple puede procesar el audio. El manifiesto `iOS/PrivacyInfo.xcprivacy`
+declara *sin tracking y sin datos recopilados*, con las razones de las APIs que usa.
+Política completa en [`docs/privacidad.html`](docs/privacidad.html) (en inglés:
+[`docs/privacy.html`](docs/privacy.html)).
+
+## Documentos de lanzamiento
+
+| Archivo | Para qué |
+|---|---|
+| [`docs/release-checklist.md`](docs/release-checklist.md) | Checklist en orden, de hoy a *Ready for Sale*, y lo que sigue después |
+| [`docs/appstore-metadata.md`](docs/appstore-metadata.md) | Nombre, subtítulo, descripción, palabras clave (con conteos), clasificación, privacidad, cifrado y capturas |
+| [`docs/app-review-notes.md`](docs/app-review-notes.md) | Texto para pegar en las notas de App Review y lista de tomas del video |
+| [`docs/privacidad.html`](docs/privacidad.html), [`docs/privacy.html`](docs/privacy.html) | Política de privacidad → `balosky.com/remoteduo/privacidad` y `/privacy` |
+| [`docs/soporte.html`](docs/soporte.html) | Página de soporte → `balosky.com/remoteduo/soporte` |
+| [`scripts/release-mac.sh`](scripts/release-mac.sh) | Firma, notarización y DMG de la app del Mac |
 
 ## Limitaciones conocidas
 
-- Solo se transmite la pantalla principal y no hay audio.
-- Con el Mac bloqueado o en la pantalla de inicio de sesión, macOS no deja capturar
-  ni controlar. Desbloquealo antes o configurá que no se bloquee.
-- macOS Sequoia puede volver a pedir confirmación del permiso de grabación de pantalla
-  cada tanto. Es una restricción del sistema.
-- Las teclas sueltas con modificadores asumen la distribución US. El texto común,
-  con tildes, ñ y emojis, se escribe tal cual en cualquier distribución.
+- Se transmite solo la pantalla principal y no hay audio.
+- Con el Mac bloqueado o en la pantalla de inicio de sesión, macOS no deja capturar ni
+  controlar. Desbloquealo antes o configurá que no se bloquee.
+- **macOS 15 y posteriores** le piden al usuario cada tanto (más o menos una vez por mes)
+  que vuelva a confirmar el permiso de grabación de pantalla. Eso corta el acceso remoto
+  hasta que alguien acepte en el Mac. La solución es el entitlement *Persistent Content
+  Capture*, que hay que pedirle a Apple (ver checklist).
+- Las teclas sueltas con modificadores asumen la distribución US. El texto común, con tildes,
+  ñ y emojis, se escribe tal cual en cualquier distribución.
+- Un dispositivo conectado a la vez.
+- Sin *forward secrecy* (ver «Modelo de seguridad»).
+- La interfaz está solo en español.
+- Sin el entitlement `user-assigned-device-name`, iOS da un nombre genérico («iPhone»), así
+  que el Mac muestra ese nombre al pedir aprobación. Se puede fijar uno propio con la clave
+  `deviceName` de UserDefaults.
+- Las actualizaciones de la app del Mac son manuales hasta que se agregue Sparkle.
 
 ## Estructura
 
 ```
-Shared/   Protocolo (mensajes, TLS con PSK) y códigos de tecla
-Mac/      App de la barra de menú: captura, codificador, inyección de eventos
-iOS/      App del iPhone/iPad: conexión, video, gestos, teclado
+Shared/    Protocolo (mensajes, TLS-PSK), vinculación (código, enlace QR), PBKDF2,
+           Llavero, transferencia de archivos, códigos de tecla, AppInfo
+Mac/       App de barra de menú: servidor, captura y codificador, inyección de eventos,
+           aprobación de dispositivos, QR
+iOS/       App del iPhone/iPad: conexión, video, gestos, teclado, modo notebook,
+           archivos y bandeja, dictado, introducción, ayuda, Acerca de
+Tests/     Pruebas de Shared/ que corren en Linux (Docker)
+docs/      Páginas web (privacidad, soporte) y documentos de lanzamiento
+scripts/   release-mac.sh y ExportOptions.plist
 ```

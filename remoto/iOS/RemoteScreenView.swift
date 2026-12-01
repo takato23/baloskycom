@@ -82,6 +82,10 @@ final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UITextFieldDe
         setupKeyboard()
         setupGestures()
         setupDrop()
+        // VoiceOver: la pantalla del Mac es una sola superficie que recibe los gestos directamente.
+        isAccessibilityElement = true
+        accessibilityLabel = "Pantalla del Mac"
+        accessibilityTraits = [.allowsDirectInteraction]
     }
 
     // MARK: Soltar archivos sobre el Mac
@@ -151,13 +155,45 @@ final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UITextFieldDe
         renderer.enqueue(sample)
     }
 
+    /// Descarta los cuadros pendientes pero deja la última imagen (p. ej. mientras se reconecta).
+    func flushVideo() {
+        displayLayer.sampleBufferRenderer.flush()
+    }
+
     func reset() {
         displayLayer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
         stopMomentum(notify: false)
+        cancelActiveGestures()
+        isPinching = false
+        if dragOutside {
+            dragOutside = false
+            onDragOutsideChange?(false)
+        }
+        setDropHighlight(false)
         zoom = 1
         cursor = CGPoint(x: 0.5, y: 0.5)
         videoSize = .zero
         layoutDisplayLayer()
+    }
+
+    /// Corta cualquier gesto a medias (un arrastre sostenido, un pellizco…): así no queda nada
+    /// "apretado" cuando se cierra la sesión. Los handlers reciben `.cancelled` y sueltan lo que tenían.
+    private func cancelActiveGestures() {
+        for g in gestureRecognizers ?? [] where g.isEnabled {
+            switch g.state {
+            case .began, .changed:
+                g.isEnabled = false
+                g.isEnabled = true
+            default:
+                break
+            }
+        }
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        // CADisplayLink retiene la vista: si se va de la pantalla, cortamos la inercia.
+        if window == nil { stopMomentum(notify: true) }
     }
 
     func resetZoom() {
@@ -201,15 +237,18 @@ final class RemoteScreenView: UIView, UIGestureRecognizerDelegate, UITextFieldDe
     }
 
     private func layoutDisplayLayer() {
+        let rect = contentRect
+        guard displayLayer.frame != rect else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        displayLayer.frame = contentRect
+        displayLayer.frame = rect
         CATransaction.commit()
     }
 
     /// Con zoom, mueve la vista solo cuando el puntero se acerca al borde.
     private func followCursor(center: Bool = false) {
-        guard zoom > 1.001 else { layoutDisplayLayer(); return }
+        // Sin zoom la imagen no depende del puntero: no hay nada que mover.
+        guard zoom > 1.001 else { return }
         let fit = fittedRect
         let size = CGSize(width: fit.width * zoom, height: fit.height * zoom)
         var origin = clampOrigin(viewOrigin, size: size)

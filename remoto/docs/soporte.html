@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soporte · Remote Duo</title>
+<meta name="description" content="Ayuda de Remote Duo: requisitos, cómo instalar la app para Mac, cómo vincular tu iPhone o iPad y solución de problemas.">
+<style>
+  :root {
+    --bg: #ffffff; --fg: #111111; --muted: #5c5c5c; --line: #e6e6e6;
+    --card: #f6f6f4; --accent: #FA5D29; --on-accent: #ffffff;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0b0b0b; --fg: #f2f2f2; --muted: #a3a3a3; --line: #262626; --card: #161616; }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 17px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 40px 16px 72px; }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 24px; margin-bottom: 28px; }
+  .eyebrow { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin: 0 0 8px; }
+  h1 { font-size: clamp(28px, 6vw, 40px); line-height: 1.15; margin: 0 0 10px; letter-spacing: -0.02em; }
+  h2 { font-size: 22px; line-height: 1.3; margin: 40px 0 10px; letter-spacing: -0.01em; }
+  .muted { color: var(--muted); font-size: 15px; }
+  ul, ol { padding-left: 1.3em; }
+  li { margin: 6px 0; }
+  a { color: var(--accent); text-underline-offset: 2px; }
+  code { font: 15px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--card); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+  .button {
+    display: inline-block; background: var(--accent); color: var(--on-accent); text-decoration: none;
+    font-weight: 600; padding: 12px 20px; border-radius: 999px; margin: 8px 8px 0 0;
+  }
+  .button.secondary { background: var(--card); color: var(--fg); }
+  .card { background: var(--card); border-radius: 16px; padding: 16px 20px; margin: 12px 0; }
+  .card p { margin: 6px 0; }
+  details { border-bottom: 1px solid var(--line); padding: 12px 0; }
+  details[open] { padding-bottom: 16px; }
+  summary { cursor: pointer; font-weight: 600; list-style-position: outside; }
+  details p, details ul, details ol { margin: 8px 0 0; }
+  footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line); }
+  nav.toc { font-size: 15px; }
+  nav.toc a { margin-right: 14px; white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Soporte</p>
+    <h1>Ayuda de <span class="app">Remote Duo</span></h1>
+    <p>Controlá tu propio Mac desde el iPhone o el iPad: ves la pantalla en vivo y usás trackpad, teclado, dictado y archivos.</p>
+    <a class="button" href="https://balosky.com/remoteduo">Descargar para Mac (gratis)</a>
+    <a class="button secondary" href="mailto:soporte@balosky.com">Escribinos</a>
+    <nav class="toc" aria-label="En esta página">
+      <p class="muted"><a href="#requisitos">Requisitos</a><a href="#empezar">Cómo empezar</a><a href="#preguntas">Preguntas frecuentes</a><a href="#problemas">Problemas</a><a href="#contacto">Contacto</a></p>
+    </nav>
+  </header>
+
+  <h2 id="requisitos">Requisitos</h2>
+  <ul>
+    <li><strong>iPhone o iPad</strong> con iOS o iPadOS 17 o posterior, con <span class="app">Remote Duo</span> instalada desde el App Store.</li>
+    <li><strong>Mac</strong> con macOS 14 Sonoma o posterior, con <span class="app">Remote Duo</span> para Mac (gratis): <a href="https://balosky.com/remoteduo">balosky.com/remoteduo</a>.</li>
+    <li>Los dos en la <strong>misma red Wi‑Fi</strong>. Para usarlo desde otro lugar, una VPN propia como <a href="https://tailscale.com" rel="noopener">Tailscale</a> en los dos dispositivos.</li>
+    <li>El Mac tiene que estar <strong>encendido y con la sesión desbloqueada</strong>.</li>
+  </ul>
+
+  <h2 id="empezar">Cómo empezar</h2>
+  <ol>
+    <li><strong>Instalá la app en el Mac.</strong> Abrí <a href="https://balosky.com/remoteduo">balosky.com/remoteduo</a> en el Mac, descargá el archivo .dmg, abrilo y arrastrá <span class="app">Remote Duo</span> a Aplicaciones. Después abrila desde Aplicaciones.</li>
+    <li><strong>Dale los permisos.</strong> En la ventana de la app tocá <em>Permitir</em> en <em>Grabación de pantalla</em> y en <em>Accesibilidad</em>, y activá <span class="app">Remote Duo</span> en Ajustes del Sistema. Después de activar Grabación de pantalla, tocá <em>Reabrir</em>: macOS aplica ese permiso recién cuando la app se vuelve a abrir.</li>
+    <li><strong>Recomendado:</strong> activá <em>Abrir al iniciar sesión</em> en la app del Mac, así siempre está lista.</li>
+    <li><strong>Vinculá tu iPhone o iPad.</strong> Tenés dos formas:
+      <ul>
+        <li><strong>QR:</strong> en el Mac, tocá <em>Mostrar código</em> y apuntá la cámara del iPhone al código QR. Se abre <span class="app">Remote Duo</span> y se conecta sola.</li>
+        <li><strong>Lista y código:</strong> abrí la app en el iPhone, elegí tu Mac en <em>En esta red Wi‑Fi</em> y escribí el código de 12 caracteres que muestra el Mac (por ejemplo <code>ABCD-EFGH-JKMN</code>).</li>
+      </ul>
+    </li>
+    <li><strong>Aprobá el dispositivo en el Mac.</strong> La primera vez, el Mac muestra «<em>tu iPhone</em> quiere controlar este Mac». Tocá <em>Permitir</em>. Después ya queda autorizado, y lo ves en <em>Dispositivos aprobados</em>.</li>
+  </ol>
+  <p class="muted">La primera vez que la abrís, iOS te pide permiso de <em>Red local</em>. Aceptalo: sin ese permiso la app no encuentra tu Mac.</p>
+
+  <h2 id="preguntas">Preguntas frecuentes</h2>
+
+  <details>
+    <summary>¿Por qué necesito instalar una app en el Mac?</summary>
+    <p>La app del Mac es la que captura la pantalla y aplica el mouse y el teclado que mandás desde el iPhone. Es gratis y solo funciona con los dispositivos que vos aprobás.</p>
+  </details>
+
+  <details>
+    <summary>¿Para qué son los permisos que pide?</summary>
+    <ul>
+      <li><strong>Grabación de pantalla (Mac):</strong> para mandar la imagen de tu pantalla al iPhone o iPad.</li>
+      <li><strong>Accesibilidad (Mac):</strong> para mover el mouse, hacer clic y escribir.</li>
+      <li><strong>Red local (iPhone, iPad y Mac):</strong> para que se encuentren en tu Wi‑Fi.</li>
+      <li><strong>Micrófono y Reconocimiento de voz (iPhone o iPad):</strong> solo para «Habla para escribir».</li>
+      <li><strong>Carpeta Descargas (Mac):</strong> para guardar los archivos que le mandás.</li>
+    </ul>
+    <p>Más detalles en la <a href="/remoteduo/privacidad">política de privacidad</a>.</p>
+  </details>
+
+  <details>
+    <summary>¿El Mac me pide que confirme el permiso de grabación cada tanto?</summary>
+    <p>Sí. Desde macOS 15 Sequoia, el sistema pide cada tanto (más o menos una vez por mes, y a veces después de actualizar macOS) que confirmes que la app puede seguir grabando la pantalla. Es una medida de seguridad de Apple. Cuando aparezca el aviso en el Mac, elegí <em>Permitir</em>. Si estás lejos del Mac, la imagen no llega hasta que lo confirmes. Por eso, antes de salir, conviene abrir la app desde el iPhone y asegurarte de que funciona.</p>
+  </details>
+
+  <details>
+    <summary>¿Cómo lo uso fuera de casa? (Tailscale)</summary>
+    <ol>
+      <li>Instalá <a href="https://tailscale.com" rel="noopener">Tailscale</a> en el Mac y en el iPhone o iPad, e iniciá sesión con la misma cuenta en los dos.</li>
+      <li>En la app del Mac, en <em>Direcciones</em>, buscá la que dice <em>Tailscale</em> (empieza con <code>100.</code>).</li>
+      <li>En el iPhone, en <em>Con la dirección</em>, escribí esa IP (o el nombre MagicDNS del Mac) y el código.</li>
+    </ol>
+    <p>El tráfico va cifrado con TLS directo entre tus dispositivos, sin pasar por servidores nuestros. Con datos móviles, elegí la calidad <em>Ahorro</em>.</p>
+  </details>
+
+  <details>
+    <summary>¿Qué calidad conviene?</summary>
+    <ul>
+      <li><strong>Ahorro:</strong> 1280 px, 30 cuadros por segundo. Gasta menos batería y datos. Ideal con datos móviles.</li>
+      <li><strong>Normal:</strong> 1680 px, 60 cuadros por segundo. La recomendada en Wi‑Fi.</li>
+      <li><strong>Alta:</strong> 2560 px, 60 cuadros por segundo. Para iPad o Wi‑Fi muy buena.</li>
+    </ul>
+    <p>Si la red no da abasto, el Mac baja la calidad solo y la vuelve a subir cuando mejora.</p>
+  </details>
+
+  <details>
+    <summary>¿Dónde quedan los archivos que paso?</summary>
+    <ul>
+      <li><strong>Del iPhone al Mac:</strong> en Descargas › <span class="app">Remote Duo</span>. Si los soltás sobre una carpeta, el escritorio o un mail, también se pegan ahí.</li>
+      <li><strong>Del Mac al iPhone:</strong> en la bandeja de la app, que también ves en Archivos › En mi iPhone › <span class="app">Remote Duo</span> › Bandeja. Las carpetas llegan como .zip.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>¿Cómo dejo de permitir que un dispositivo controle mi Mac?</summary>
+    <p>En la app del Mac, en <em>Dispositivos aprobados</em>, tocá <em>Quitar</em>. Si está conectado, se desconecta. Para cortar todo, tocá el botón de código nuevo: los dispositivos van a necesitar el código nuevo para volver a conectarse.</p>
+  </details>
+
+  <details>
+    <summary>¿Es seguro?</summary>
+    <p>La conexión está cifrada con TLS y solo se abre con el código de vinculación de 12 caracteres de tu Mac. Además, cada dispositivo nuevo tiene que ser aprobado en el Mac. Después de varios intentos con un código equivocado, el Mac bloquea por un rato a quien lo intenta. No usamos servidores propios: todo viaja directo entre tus dispositivos.</p>
+  </details>
+
+  <h2 id="problemas">Solución de problemas</h2>
+
+  <details>
+    <summary>Mi Mac no aparece en la lista</summary>
+    <ul>
+      <li>Fijate que la app del Mac esté abierta (ícono de pantalla en la barra de menú).</li>
+      <li>Los dos tienen que estar en la misma red Wi‑Fi. Las redes de invitados o de hoteles suelen bloquear que los dispositivos se vean entre sí.</li>
+      <li>En el iPhone: Ajustes › Privacidad y seguridad › Red local › activá <span class="app">Remote Duo</span>.</li>
+      <li>Probá con el QR o escribí a mano la dirección que muestra el Mac en <em>Direcciones</em>.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>Dice que el código no es correcto</summary>
+    <p>Copiá el código exacto que muestra el Mac (no importan los guiones ni las mayúsculas). Si generaste un código nuevo en el Mac, usá ese. Después de varios intentos fallidos, el Mac bloquea ese dispositivo un minuto: esperá y volvé a probar.</p>
+  </details>
+
+  <details>
+    <summary>Se queda en «Aceptá la conexión en tu Mac»</summary>
+    <p>En el Mac apareció un aviso para aprobar el dispositivo. Si no lo ves, hacé clic en el ícono de <span class="app">Remote Duo</span> en la barra de menú y tocá <em>Permitir</em>. Si alguien tocó <em>Rechazar</em>, esperá un minuto y volvé a conectarte para que aparezca de nuevo.</p>
+  </details>
+
+  <details>
+    <summary>La pantalla queda negra o congelada</summary>
+    <ul>
+      <li>En el Mac, revisá Ajustes del Sistema › Privacidad y seguridad › Grabación de pantalla y audio del sistema, y que <span class="app">Remote Duo</span> esté activada. Después cerrá y volvé a abrir la app del Mac.</li>
+      <li>Si macOS pidió volver a confirmar el permiso, aceptalo en el Mac.</li>
+      <li>Con el Mac bloqueado o en la pantalla de inicio de sesión, macOS no deja capturar la pantalla. Desbloquealo.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>Veo la pantalla pero el mouse y el teclado no hacen nada</summary>
+    <p>Falta el permiso de Accesibilidad. En el Mac: Ajustes del Sistema › Privacidad y seguridad › Accesibilidad, activá <span class="app">Remote Duo</span>. Si ya estaba activada, desactivala y volvela a activar, sobre todo después de actualizar la app.</p>
+  </details>
+
+  <details>
+    <summary>Se corta o va lento</summary>
+    <ul>
+      <li>Si la conexión se corta con la app abierta, se reconecta sola hasta tres veces.</li>
+      <li>Elegí la calidad <em>Ahorro</em> y acercate al router, o usá la banda de 5 GHz.</li>
+      <li>Con Tailscale, fijate que los dos dispositivos estén conectados a la VPN.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>El dictado no funciona</summary>
+    <p>En el iPhone: Ajustes › <span class="app">Remote Duo</span>, activá Micrófono y Reconocimiento de voz. Si tu iPhone no puede reconocer el idioma sin conexión, el dictado necesita internet.</p>
+  </details>
+
+  <details>
+    <summary>Algunos atajos escriben otra tecla</summary>
+    <p>El texto común, con tildes, ñ y emojis, sale bien con cualquier distribución de teclado. Las teclas sueltas combinadas con ⌘, ⌥ o ⌃ asumen la distribución US del Mac.</p>
+  </details>
+
+  <details>
+    <summary>Limitaciones</summary>
+    <ul>
+      <li>Se transmite la pantalla principal del Mac, sin audio.</li>
+      <li>Se conecta un dispositivo por vez.</li>
+    </ul>
+  </details>
+
+  <h2 id="contacto">Contacto</h2>
+  <div class="card">
+    <p>Escribinos a <a href="mailto:soporte@balosky.com">soporte@balosky.com</a>. Contanos qué modelo de iPhone o iPad y de Mac tenés, las versiones de iOS y macOS, y la versión de la app (en el iPhone, en <em>Acerca de</em>).</p>
+    <p class="muted">Respondemos en español o en inglés, normalmente en pocos días hábiles.</p>
+  </div>
+
+  <footer class="muted">
+    <p><a href="/remoteduo/privacidad">Política de privacidad</a> · <a href="/remoteduo/privacy">Privacy Policy</a></p>
+    <p>© 2026 Santiago Balosky. <span class="app">Remote Duo</span> no está afiliada a Apple Inc. Mac, iPhone e iPad son marcas de Apple Inc.</p>
+  </footer>
+</main>
+<script>
+  // Para renombrar la app, cambiá solo esta línea (y el texto de respaldo, para quien no tenga JavaScript).
+  var APP_NAME = "Remote Duo";
+  document.querySelectorAll(".app").forEach(function (el) { el.textContent = APP_NAME; });
+  document.title = "Soporte · " + APP_NAME;
+</script>
+</body>
+</html>

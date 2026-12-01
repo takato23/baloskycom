@@ -3,26 +3,116 @@ import SwiftUI
 @main
 struct RemotoApp: App {
     @StateObject private var session = RemoteSession()
+    @StateObject private var pairing = PairingCodeStore()
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environmentObject(session)
+                .environmentObject(pairing)
                 .preferredColorScheme(.dark)
         }
     }
 }
 
+/// El código de vinculación, guardado en el llavero (no en UserDefaults: no viaja en los backups).
+final class PairingCodeStore: ObservableObject {
+    static let keychainKey = "pairingCode"
+    /// Donde lo guardaban las versiones anteriores (@AppStorage("code")).
+    private static let legacyDefaultsKey = "code"
+
+    @Published var code: String {
+        didSet {
+            guard code != oldValue else { return }
+            KeychainStore.set(code.isEmpty ? nil : code, for: Self.keychainKey)
+        }
+    }
+
+    init() {
+        Self.migrateLegacyCode()
+        _code = Published(wrappedValue: KeychainStore.string(for: Self.keychainKey) ?? "")
+    }
+
+    /// Recarga desde el llavero (por si otro lado lo cambió).
+    func reload() {
+        let stored = KeychainStore.string(for: Self.keychainKey) ?? ""
+        if stored != code { code = stored }
+    }
+
+    /// Una sola vez: pasa el código viejo de UserDefaults al llavero y lo borra de UserDefaults.
+    private static func migrateLegacyCode() {
+        let defaults = UserDefaults.standard
+        guard let old = defaults.string(forKey: legacyDefaultsKey) else { return }
+        if !old.isEmpty, KeychainStore.string(for: keychainKey) == nil {
+            KeychainStore.set(old, for: keychainKey)
+            // Si el llavero no lo aceptó, lo dejamos donde estaba para no perderlo.
+            guard KeychainStore.string(for: keychainKey) == old else { return }
+        }
+        defaults.removeObject(forKey: legacyDefaultsKey)
+    }
+}
+
 struct RootView: View {
     @EnvironmentObject private var session: RemoteSession
+    @EnvironmentObject private var pairing: PairingCodeStore
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("didOnboard") private var didOnboard = false
+    @AppStorage("quality") private var qualityRaw = StreamQuality.medium.rawValue
+    @AppStorage("host") private var savedHost = ""
+    @AppStorage("selectedMac") private var selectedMac = ""
+    @State private var showOnboarding = false
+    /// Enlace de vinculación abierto (QR, Mensajes, una web…) esperando que confirmes.
+    @State private var pendingLink: PairingLink?
+    /// Enlace confirmado: su código y dirección se guardan recién cuando la conexión funciona
+    /// (un enlace falso o viejo no pisa los datos que sí andan).
+    @State private var linkToSave: PairingLink?
+
+    /// La sesión sigue en pantalla mientras se reconecta sola.
+    private var showsRemote: Bool {
+        switch session.state {
+        case .connected, .reconnecting: return true
+        default: return false
+        }
+    }
 
     var body: some View {
         Group {
-            if session.state == .connected {
+            if showsRemote {
                 RemoteView()
             } else {
                 ConnectView()
+            }
+        }
+        .onAppear {
+            if !didOnboard { showOnboarding = true }
+        }
+        .sheet(isPresented: $showOnboarding, onDismiss: { didOnboard = true }) {
+            OnboardingView { showOnboarding = false }
+        }
+        // remoteduo://pair?… (el QR del Mac, escaneado con la cámara).
+        .onOpenURL { url in openPairingLink(url) }
+        .alert("¿Conectar con «\(pendingLink?.name ?? "Mac")»?",
+               isPresented: Binding(get: { pendingLink != nil },
+                                    set: { if !$0 { pendingLink = nil } }),
+               presenting: pendingLink) { link in
+            Button("Conectar") { confirmPairingLink(link) }
+            Button("Cancelar", role: .cancel) { pendingLink = nil }
+        } message: { link in
+            Text("Dirección: \(link.host). Solo aceptá si es tu Mac: va a ver todo lo que escribas.")
+        }
+        .onChange(of: session.state) { _, state in
+            guard let link = linkToSave else { return }
+            switch state {
+            case .connected:
+                linkToSave = nil
+                pairing.code = link.code   // lo guarda en el llavero
+                // Para la próxima vez: queda elegida la dirección que trajo el QR.
+                savedHost = link.port == PairingLink.defaultPort ? link.host : "\(link.host):\(link.port)"
+                selectedMac = ConnectView.manualID
+            case .failed, .idle:
+                linkToSave = nil
+            case .connecting, .reconnecting:
+                break
             }
         }
         .onChange(of: scenePhase) { _, phase in
@@ -32,5 +122,34 @@ struct RootView: View {
             default: break
             }
         }
+    }
+
+    /// Nunca conecta ni guarda nada sin preguntar: cualquier app o página puede abrir un enlace así.
+    private func openPairingLink(_ url: URL) {
+        guard let link = PairingLink(url: url) else {
+            session.showNotice("Ese enlace no es un código de vinculación válido.")
+            return
+        }
+        didOnboard = true
+        if showOnboarding {
+            // Primero se cierra la hoja de bienvenida; con ella en pantalla la alerta no se muestra.
+            showOnboarding = false
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { pendingLink = link }
+        } else {
+            pendingLink = link
+        }
+    }
+
+    private func confirmPairingLink(_ link: PairingLink) {
+        pendingLink = nil
+        switch session.state {
+        case .connected, .connecting, .reconnecting:
+            session.disconnect()
+        default:
+            break
+        }
+        linkToSave = link
+        let quality = StreamQuality(rawValue: qualityRaw) ?? .medium
+        session.connect(link: link, quality: quality)
     }
 }

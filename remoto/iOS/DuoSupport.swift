@@ -1,13 +1,15 @@
 import SwiftUI
+import UIKit
 
 // Soporte del pliegue del iPhone Duo (SDK de iOS 27.1).
 //
 // Usamos las "reserved regions" de tipo .division, que es lo que Apple recomienda
 // para el layout (el ángulo de la bisagra es para efectos, no para layout).
 //
-// Si tu Xcode no tiene el SDK de iOS 27.1, o si alguna API cambió de nombre y esto
-// no compila, sacá IPHONE_DUO_APIS de SWIFT_ACTIVE_COMPILATION_CONDITIONS en
-// project.yml: la app sigue funcionando y los modos se activan con sus botones.
+// Está apagado por defecto: solo se compila si agregás IPHONE_DUO_APIS a
+// SWIFT_ACTIVE_COMPILATION_CONDITIONS en project.yml (y tu Xcode tiene el SDK de iOS 27.1).
+// Sin eso, la app funciona igual y los modos se activan con sus botones.
+// Los textos de ayuda que hablan del pliegue también dependen de IPHONE_DUO_APIS.
 
 struct DuoFold {
     /// En el espacio de coordenadas del GeometryProxy, con márgenes incluidos.
@@ -31,4 +33,14 @@ extension GeometryProxy {
         #endif
         return nil
     }
+}
+
+/// Cómo nombrar a este dispositivo en los textos ("iPhone" o "iPad").
+@MainActor
+enum DeviceNoun {
+    static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    /// "iPhone" o "iPad".
+    static var name: String { isPad ? "iPad" : "iPhone" }
+    /// Símbolo SF del dispositivo.
+    static var symbol: String { isPad ? "ipad" : "iphone" }
 }

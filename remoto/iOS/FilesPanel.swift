@@ -72,10 +72,13 @@ struct FilesPanel: View {
                         if !alreadyHere { shelf.importCopy(of: url, name: name) }
                         try? FileManager.default.removeItem(at: url)
                     case .text(let text):
-                        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Texto.txt")
+                        // Nombre temporal único: dos textos soltados juntos no se pisan.
+                        let url = FileManager.default.temporaryDirectory
+                            .appendingPathComponent(UUID().uuidString + "-Texto.txt")
                         if (try? text.write(to: url, atomically: true, encoding: .utf8)) != nil {
                             shelf.importCopy(of: url, name: "Texto.txt")
                         }
+                        try? FileManager.default.removeItem(at: url)
                     case .failed:
                         session.showNotice("No se pudo agregar a la bandeja.")
                     }
@@ -87,14 +90,19 @@ struct FilesPanel: View {
         .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.item],
                       allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result else { return }
-            for url in urls {
-                let scoped = url.startAccessingSecurityScopedResource()
-                let temp = FileManager.default.temporaryDirectory
-                    .appendingPathComponent(UUID().uuidString + "-" + url.lastPathComponent)
-                if (try? FileManager.default.copyItem(at: url, to: temp)) != nil {
-                    session.sendFile(at: temp, name: url.lastPathComponent, purpose: .shelf, deleteAfter: true)
+            let target = session
+            // Copiar puede tardar (archivos grandes, iCloud): fuera del hilo principal.
+            Task.detached(priority: .userInitiated) {
+                for url in urls {
+                    let copied = copyPickedFileToTemp(url)
+                    await MainActor.run {
+                        if let copied {
+                            target.sendFile(at: copied.url, name: copied.name, purpose: .shelf, deleteAfter: true)
+                        } else {
+                            target.showNotice("No se pudo leer «\(url.lastPathComponent)».")
+                        }
+                    }
                 }
-                if scoped { url.stopAccessingSecurityScopedResource() }
             }
         }
         .onChange(of: photoSelection) { _, items in
@@ -116,8 +124,9 @@ struct FilesPanel: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Image(systemName: "iphone")
-            Text("Este iPhone").font(.headline)
+            Image(systemName: DeviceNoun.symbol)
+                .accessibilityHidden(true)
+            Text("Este \(DeviceNoun.name)").font(.headline)
             Spacer(minLength: 4)
             Menu {
                 PhotosPicker(selection: $photoSelection, matching: .any(of: [.images, .videos])) {
@@ -145,6 +154,7 @@ struct FilesPanel: View {
                     .frame(width: 34, height: 34)
                     .background(.white.opacity(0.12), in: Circle())
             }
+            .accessibilityLabel("Agregar")
             Button(action: onExit) {
                 Image(systemName: "xmark")
                     .font(.system(size: 13, weight: .semibold))
@@ -152,6 +162,7 @@ struct FilesPanel: View {
                     .background(.white.opacity(0.12), in: Circle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Cerrar panel")
         }
         .foregroundStyle(.white)
     }
@@ -191,6 +202,7 @@ struct FilesPanel: View {
                         Image(systemName: t.failed ? "exclamationmark.triangle.fill"
                               : (t.incoming ? "arrow.down.circle" : "arrow.up.circle"))
                             .foregroundStyle(t.failed ? .orange : .white)
+                        .accessibilityLabel(Text(verbatim: t.failed ? "Falló" : (t.incoming ? "Recibiendo" : "Enviando")))
                         VStack(alignment: .leading, spacing: 4) {
                             Text(t.name).font(.caption).lineLimit(1)
                             ProgressView(value: t.progress)
@@ -244,6 +256,29 @@ struct FilesPanel: View {
             Label("Borrar de la bandeja", systemImage: "trash")
         }
     }
+}
+
+/// Copia un archivo elegido en el selector a un temporal con nombre único.
+/// Las carpetas se comprimen en .zip (NSFileCoordinator, .forUploading).
+/// Hace E/S de disco: llamala fuera del hilo principal.
+private func copyPickedFileToTemp(_ url: URL) -> (url: URL, name: String)? {
+    let scoped = url.startAccessingSecurityScopedResource()
+    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+
+    let isDirectory = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+    let name = isDirectory ? url.lastPathComponent + ".zip" : url.lastPathComponent
+    var copied: URL?
+    var coordinationError: NSError?
+    NSFileCoordinator().coordinate(readingItemAt: url, options: .forUploading,
+                                   error: &coordinationError) { readableURL in
+        let temp = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString + "-" + name)
+        if (try? FileManager.default.copyItem(at: readableURL, to: temp)) != nil {
+            copied = temp
+        }
+    }
+    guard let copied else { return nil }
+    return (copied, name)
 }
 
 /// Una miniatura de la bandeja.

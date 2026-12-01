@@ -11,7 +11,7 @@ struct MacDeck: View {
 
     var body: some View {
         GeometryReader { geo in
-            let keyboardHeight = min(geo.size.height * 0.56, 5 * 48 + 4 * 5)
+            let keyboardHeight = max(0, min(geo.size.height * 0.56, 5 * 48 + 4 * 5))
             VStack(spacing: 10) {
                 MacKeyboardView()
                     .frame(height: keyboardHeight)
@@ -19,8 +19,9 @@ struct MacDeck: View {
                 HStack(alignment: .center, spacing: 10) {
                     VStack(spacing: 10) {
                         PalmButton(systemImage: voice.isListening ? "mic.fill" : "mic",
+                                   label: voice.isListening ? "Dejar de dictar" : "Dictado",
                                    highlighted: voice.isListening) { voice.toggle() }
-                        PalmButton(systemImage: "questionmark", action: onHelp)
+                        PalmButton(systemImage: "questionmark", label: "Ayuda", action: onHelp)
                     }
                     .frame(maxWidth: .infinity)
 
@@ -34,7 +35,8 @@ struct MacDeck: View {
                                 .stroke(.white.opacity(0.10), lineWidth: 1)
                         )
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .frame(width: geo.size.width * 0.56)
+                        .frame(width: max(0, geo.size.width * 0.56))
+                        .accessibilityLabel("Trackpad")
 
                     VStack(spacing: 10) {
                         Menu {
@@ -42,7 +44,9 @@ struct MacDeck: View {
                         } label: {
                             PalmLabel(systemImage: "command")
                         }
-                        PalmButton(systemImage: "rectangle.portrait.and.arrow.right", action: onExit)
+                        .accessibilityLabel("Atajos del Mac")
+                        PalmButton(systemImage: "rectangle.portrait.and.arrow.right",
+                                   label: "Salir del modo notebook", action: onExit)
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -63,12 +67,16 @@ struct MacDeck: View {
 
 private struct PalmButton: View {
     let systemImage: String
+    /// Lo que lee VoiceOver.
+    let label: String
     var highlighted = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) { PalmLabel(systemImage: systemImage, highlighted: highlighted) }
             .buttonStyle(.plain)
+            .accessibilityLabel(Text(label))
+            .accessibilityAddTraits(highlighted ? .isSelected : [])
     }
 }
 
@@ -233,12 +241,12 @@ struct MacKeyboardView: View {
     var body: some View {
         GeometryReader { geo in
             let spacing: CGFloat = 5
-            let rowHeight = (geo.size.height - spacing * 4) / 5
+            let rowHeight = max(0, (geo.size.height - spacing * 4) / 5)
             VStack(spacing: spacing) {
                 ForEach(0..<Self.rows.count, id: \.self) { r in
                     let row = Self.rows[r]
                     let units = row.reduce(CGFloat(0)) { $0 + $1.width }
-                    let unit = (geo.size.width - spacing * CGFloat(row.count - 1)) / units
+                    let unit = max(0, (geo.size.width - spacing * CGFloat(row.count - 1)) / max(units, 1))
                     HStack(spacing: spacing) {
                         ForEach(0..<row.count, id: \.self) { i in
                             keyView(row[i])
@@ -257,15 +265,16 @@ struct MacKeyboardView: View {
         switch spec.kind {
         case .arrowsUpDown:
             VStack(spacing: 2) {
-                KeyCap(repeats: true, action: { press(KeyCode.up) }) {
+                KeyCap(repeats: true, name: "flecha arriba", action: { press(KeyCode.up) }) {
                     Image(systemName: "arrowtriangle.up.fill").font(.system(size: 9))
                 }
-                KeyCap(repeats: true, action: { press(KeyCode.down) }) {
+                KeyCap(repeats: true, name: "flecha abajo", action: { press(KeyCode.down) }) {
                     Image(systemName: "arrowtriangle.down.fill").font(.system(size: 9))
                 }
             }
         default:
-            KeyCap(highlighted: isHighlighted(spec), repeats: spec.repeats, action: { tap(spec) }) {
+            KeyCap(highlighted: isHighlighted(spec), repeats: spec.repeats,
+                   name: accessibilityName(spec), action: { tap(spec) }) {
                 keyLabel(spec)
             }
         }
@@ -296,6 +305,38 @@ struct MacKeyboardView: View {
             } else {
                 Text(spec.label ?? "").font(.system(size: 13, weight: .medium))
             }
+        }
+    }
+
+    /// Lo que lee VoiceOver para cada tecla.
+    private func accessibilityName(_ spec: KeySpec) -> String {
+        switch spec.kind {
+        case let .char(base, shifted):
+            if base == " " { return "espacio" }
+            return shift == .off ? base : shifted
+        case .key(let code):
+            switch code {
+            case KeyCode.escape: return "escape"
+            case KeyCode.delete: return "borrar"
+            case KeyCode.tab: return "tabulador"
+            case KeyCode.returnKey: return "retorno"
+            case KeyCode.left: return "flecha izquierda"
+            case KeyCode.right: return "flecha derecha"
+            case KeyCode.up: return "flecha arriba"
+            case KeyCode.down: return "flecha abajo"
+            default: return spec.label ?? "tecla"
+            }
+        case .modifier(let m):
+            if m == .control { return "control" }
+            if m == .option { return "opción" }
+            if m == .command { return "comando" }
+            return spec.label ?? "modificador"
+        case .shift:
+            return "mayúsculas"
+        case .capsLock:
+            return "bloqueo de mayúsculas"
+        case .arrowsUpDown:
+            return "flechas"
         }
     }
 
@@ -345,17 +386,36 @@ struct MacKeyboardView: View {
     }
 }
 
+/// Tiempo máximo de repetición continua: si el dedo "queda apoyado" (por ejemplo, porque
+/// el sistema se quedó con el toque), la tecla deja de repetir sola.
+private let keyRepeatLimit: TimeInterval = 5
+
 /// Una tecla: se dispara al apoyar el dedo (como un teclado real) y repite si se mantiene.
 private struct KeyCap<Label: View>: View {
-    var highlighted = false
-    var repeats = false
+    let highlighted: Bool
+    let repeats: Bool
+    /// Lo que lee VoiceOver.
+    let name: String
     let action: () -> Void
-    @ViewBuilder var label: Label
+    let label: Label
 
+    /// Vuelve sola a false cuando el toque termina o se cancela (gesto del sistema,
+    /// Centro de control, una llamada…), así la repetición nunca queda trabada.
+    @GestureState private var isTouching = false
     @State private var pressed = false
-    @State private var repeatTimer: Timer?
+    @State private var repeatTask: Task<Void, Never>?
+    @Environment(\.scenePhase) private var scenePhase
 
     private static var feedback: UIImpactFeedbackGenerator { UIImpactFeedbackGenerator(style: .light) }
+
+    init(highlighted: Bool = false, repeats: Bool = false, name: String,
+         action: @escaping () -> Void, @ViewBuilder label: () -> Label) {
+        self.highlighted = highlighted
+        self.repeats = repeats
+        self.name = name
+        self.action = action
+        self.label = label()
+    }
 
     var body: some View {
         label
@@ -369,18 +429,25 @@ private struct KeyCap<Label: View>: View {
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
-                    .onChanged { _ in
-                        guard !pressed else { return }
-                        pressed = true
-                        fire()
-                        if repeats { startRepeating() }
-                    }
-                    .onEnded { _ in
-                        pressed = false
-                        stopRepeating()
-                    }
+                    .updating($isTouching) { _, touching, _ in touching = true }
             )
-            .onDisappear { stopRepeating() }
+            .onChange(of: isTouching) { _, down in
+                if down {
+                    pressed = true
+                    fire()
+                    if repeats { startRepeating() }
+                } else {
+                    release()
+                }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase != .active { release() }
+            }
+            .onDisappear { release() }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(name))
+            .accessibilityAddTraits(highlighted ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction { fire() }
     }
 
     private func fire() {
@@ -388,15 +455,26 @@ private struct KeyCap<Label: View>: View {
         action()
     }
 
+    private func release() {
+        pressed = false
+        stopRepeating()
+    }
+
     private func startRepeating() {
         stopRepeating()
-        repeatTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false) { _ in
-            repeatTimer = Timer.scheduledTimer(withTimeInterval: 0.07, repeats: true) { _ in action() }
+        let repeatAction = action
+        repeatTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            let deadline = Date().addingTimeInterval(keyRepeatLimit)
+            while !Task.isCancelled, pressed, Date() < deadline {
+                repeatAction()
+                try? await Task.sleep(nanoseconds: 70_000_000)
+            }
         }
     }
 
     private func stopRepeating() {
-        repeatTimer?.invalidate()
-        repeatTimer = nil
+        repeatTask?.cancel()
+        repeatTask = nil
     }
 }

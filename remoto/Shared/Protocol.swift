@@ -1,32 +1,36 @@
 import Foundation
 import Network
-import CryptoKit
 
 // MARK: - Constantes
 
 enum Remoto {
     static let bonjourType = "_remoto._tcp"
-    static let defaultPort: UInt16 = 7420
-    static let pskIdentity = "remoto-v1"
+    /// 7420 (el valor vive en PairingLink para que Pairing.swift no dependa de Network).
+    static let defaultPort: UInt16 = PairingLink.defaultPort
+    static let pskIdentity = "remoto-v2"
+    /// Versión del protocolo que manda el iPhone en HelloMessage.proto.
+    static let protocolVersion = 2
 }
 
 // MARK: - Mensajes
 //
 // Cada mensaje viaja como: [1 byte tipo][4 bytes largo big-endian][payload]
-// Todo va dentro de TLS con clave pre-compartida (derivada del código de vinculación).
+// Todo va dentro de TLS con clave pre-compartida (derivada del código de vinculación con PairingKDF).
 
 enum MessageType: UInt8 {
     // iPhone -> Mac
     case hello = 1            // JSON HelloMessage
     case input = 2            // JSON InputEvent
     case keyframeRequest = 3  // vacío
+    case frameAck = 4         // [4 bytes seq big-endian] del cuadro de video ya recibido
 
     // Mac -> iPhone
     case info = 10            // JSON StreamInfo
     case parameterSets = 11   // SPS/PPS de H.264
-    case videoFrame = 12      // [1 byte flags][NALs en formato AVCC]
+    case videoFrame = 12      // [1 byte flags (bit0 = keyframe)][4 bytes seq big-endian][NALs AVCC]
     case cursor = 13          // [Float32 x][Float32 y] normalizados 0…1
     case error = 14           // texto UTF-8
+    case approval = 15        // JSON ApprovalMessage: el Mac todavía no aceptó / aceptó / rechazó
 
     // Archivos (en ambas direcciones)
     case fileOffer = 20       // JSON FileHeader
@@ -92,6 +96,26 @@ struct HelloMessage: Codable {
     var maxWidth: Int
     var fps: Int
     var bitrate: Int
+    /// UUID fijo por instalación: el Mac recuerda qué dispositivos aprobó.
+    var deviceId: String
+    var proto: Int = Remoto.protocolVersion
+}
+
+/// Respuesta del Mac a un dispositivo: hasta que no esté `.approved` no se transmite nada.
+struct ApprovalMessage: Codable, Equatable {
+    enum State: String, Codable {
+        case pending, approved, denied
+    }
+
+    var state: State
+
+    init(state: State) {
+        self.state = state
+    }
+
+    init(_ state: State) {
+        self.state = state
+    }
 }
 
 struct StreamInfo: Codable {
@@ -132,6 +156,28 @@ enum InputEvent: Codable {
 // MARK: - Codificación binaria
 
 enum Wire {
+    /// Texto más largo que esto (en un evento .text) el Mac lo ignora.
+    static let maxTextLength = 10_000
+    /// Tope para cualquier mensaje.
+    static let maxMessageLength = 32 << 20
+    /// Tope para mensajes de control (JSON chicos, avisos, cursor…).
+    static let maxControlLength = 1 << 20
+
+    /// Bit 0 de las flags de un cuadro de video: es un keyframe.
+    static let keyframeFlag: UInt8 = 1 << 0
+
+    /// Largo máximo aceptado para el payload de cada tipo (los desconocidos usan el tope general).
+    static func maxPayloadLength(for type: MessageType?) -> Int {
+        guard let type else { return maxMessageLength }
+        switch type {
+        case .videoFrame, .parameterSets, .fileChunk, .pasteText, .clipboardText:
+            return maxMessageLength
+        case .hello, .input, .keyframeRequest, .frameAck, .info, .cursor, .error, .approval,
+             .fileOffer, .fileEnd, .pullClipboard, .pullDrag, .streamControl, .remoteDrag, .notice:
+            return maxControlLength
+        }
+    }
+
     static func frame(_ type: MessageType, _ payload: Data) -> Data {
         var out = Data(capacity: payload.count + 5)
         out.append(type.rawValue)
@@ -170,6 +216,36 @@ enum Wire {
         }
         return sets
     }
+
+    // MARK: Video (v2): [1 byte flags][4 bytes seq big-endian][AVCC]
+
+    static func encodeFrame(flags: UInt8, seq: UInt32, body: Data) -> Data {
+        var out = Data(capacity: body.count + 5)
+        out.append(flags)
+        out.append(encodeSeq(seq))
+        out.append(body)
+        return out
+    }
+
+    static func decodeFrame(_ data: Data) -> (flags: UInt8, seq: UInt32, body: Data)? {
+        guard data.count >= 5 else { return nil }
+        let start = data.startIndex
+        let flags = data[start]
+        guard let seq = decodeSeq(data.subdata(in: (start + 1)..<(start + 5))) else { return nil }
+        return (flags, seq, data.subdata(in: (start + 5)..<data.endIndex))
+    }
+
+    static func encodeSeq(_ seq: UInt32) -> Data {
+        Data([UInt8((seq >> 24) & 0xFF), UInt8((seq >> 16) & 0xFF), UInt8((seq >> 8) & 0xFF), UInt8(seq & 0xFF)])
+    }
+
+    static func decodeSeq(_ data: Data) -> UInt32? {
+        guard data.count >= 4 else { return nil }
+        let b = [UInt8](data.prefix(4))
+        return UInt32(b[0]) << 24 | UInt32(b[1]) << 16 | UInt32(b[2]) << 8 | UInt32(b[3])
+    }
+
+    // MARK: Cursor
 
     static func encodeCursor(x: Float, y: Float) -> Data {
         var out = Data()
@@ -217,11 +293,11 @@ extension NWConnection {
             }
             let b = [UInt8](header)
             let length = Int(b[1]) << 24 | Int(b[2]) << 16 | Int(b[3]) << 8 | Int(b[4])
-            guard length <= 32 << 20 else {
+            let type = MessageType(rawValue: b[0])
+            guard length <= Wire.maxPayloadLength(for: type) else {
                 self.cancel()
                 return
             }
-            let type = MessageType(rawValue: b[0])
             let deliver: (Data) -> Void = { body in
                 if let type { handler(type, body) }
                 self.receiveMessages(handler)
@@ -242,34 +318,23 @@ extension NWConnection {
 }
 
 // MARK: - Seguridad (TLS con clave pre-compartida)
-
-enum PairingCode {
-    private static let alphabet = Array("ABCDEFGHJKMNPQRSTUVWXYZ23456789")
-
-    static func generate() -> String {
-        var rng = SystemRandomNumberGenerator()
-        let chars = (0..<8).map { _ in alphabet.randomElement(using: &rng)! }
-        return String(chars[0..<4]) + "-" + String(chars[4..<8])
-    }
-
-    /// "k7pm q2xd" -> "K7PMQ2XD"
-    static func normalize(_ code: String) -> String {
-        code.uppercased().filter { $0.isLetter || $0.isNumber }
-    }
-}
+//
+// PairingCode y PairingLink viven en Pairing.swift; la PSK sale de PairingKDF.psk(code:).
 
 extension NWParameters {
-    /// TCP + TLS 1.2 con PSK derivada del código. Si el código no coincide, el handshake falla.
-    static func remoto(code: String) -> NWParameters {
+    /// TCP + TLS 1.2 con PSK (ver PairingKDF). Si la clave no coincide, el handshake falla.
+    /// `psk` tiene que venir de PairingKDF.psk(code:), que es lento: calculala fuera del hilo principal.
+    static func remoto(psk: Data) -> NWParameters {
         let tcp = NWProtocolTCP.Options()
         tcp.noDelay = true
         tcp.enableKeepalive = true
+        // Un par que desaparece se detecta en ≈ 5 + 2 × 3 = 11 s.
         tcp.keepaliveIdle = 5
+        tcp.keepaliveInterval = 2
+        tcp.keepaliveCount = 3
         tcp.connectionTimeout = 8
 
         let tls = NWProtocolTLS.Options()
-        let key = SymmetricKey(data: Data(PairingCode.normalize(code).utf8))
-        let psk = Data(HMAC<SHA256>.authenticationCode(for: Data("remoto-psk-v1".utf8), using: key))
         let pskData = psk.withUnsafeBytes { DispatchData(bytes: $0) }
         let identity = Data(Remoto.pskIdentity.utf8).withUnsafeBytes { DispatchData(bytes: $0) }
         sec_protocol_options_add_pre_shared_key(tls.securityProtocolOptions,
