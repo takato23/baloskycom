@@ -3,6 +3,7 @@ import Network
 import AppKit
 import IOKit.pwr_mgt
 import SystemConfiguration
+import ApplicationServices
 
 /// Entero thread-safe (frames en vuelo, frames salteados).
 private final class AtomicInt {
@@ -51,6 +52,9 @@ final class RemoteServer: ObservableObject, @unchecked Sendable {
     private var dragBaseline = -1
     private var dragURLs: [URL] = []
     private var reportedDrag = false
+
+    // Aviso de permiso de Accesibilidad (sin él, macOS ignora clics y teclas)
+    private var lastAccessibilityWarning = Date.distantPast
 
     static var computerName: String {
         (SCDynamicStoreCopyComputerName(nil, nil) as String?) ?? "Mac"
@@ -223,6 +227,14 @@ final class RemoteServer: ObservableObject, @unchecked Sendable {
 
         case .input:
             guard let event = try? JSONDecoder().decode(InputEvent.self, from: data) else { return }
+            if !AXIsProcessTrusted() {
+                // macOS descarta los eventos en silencio: avisamos al iPhone (como mucho cada 10 s).
+                if Date().timeIntervalSince(lastAccessibilityWarning) > 10 {
+                    lastAccessibilityWarning = Date()
+                    connection?.send(.error, Data("El Mac no tiene permiso de Accesibilidad para Remoto Mac: activalo en Ajustes del Sistema › Privacidad y seguridad › Accesibilidad y volvé a abrir la app.".utf8))
+                }
+                return
+            }
             if case .button(.left, true, _, _) = event {
                 // Antes de apretar: así sabemos si este arrastre empieza uno nuevo en el Mac.
                 dragBaseline = NSPasteboard(name: .drag).changeCount
