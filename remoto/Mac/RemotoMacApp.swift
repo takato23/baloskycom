@@ -4,15 +4,53 @@ import ApplicationServices
 
 @main
 struct RemotoMacApp: App {
-    @StateObject private var server = RemoteServer()
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
         MenuBarExtra {
-            HostMenu(server: server)
+            HostMenu(server: appDelegate.server)
         } label: {
-            Image(systemName: server.clientName == nil ? "display" : "display.and.arrow.down")
+            MenuBarIcon(server: appDelegate.server)
         }
         .menuBarExtraStyle(.window)
+    }
+}
+
+private struct MenuBarIcon: View {
+    @ObservedObject var server: RemoteServer
+    var body: some View {
+        Image(systemName: server.clientName == nil ? "display" : "display.and.arrow.down")
+    }
+}
+
+/// La app vive en la barra de menú, pero el ícono se puede esconder detrás del notch
+/// o quedar en otro monitor. Por eso también mostramos una ventana al abrirla
+/// y cada vez que la volvés a abrir (Spotlight, Launchpad, Finder).
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    let server = RemoteServer()
+    private var window: NSWindow?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        showWindow()
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showWindow()
+        return true
+    }
+
+    func showWindow() {
+        if window == nil {
+            let controller = NSHostingController(rootView: HostMenu(server: server))
+            let w = NSWindow(contentViewController: controller)
+            w.title = "Remoto"
+            w.styleMask = [.titled, .closable, .miniaturizable]
+            w.isReleasedWhenClosed = false
+            window = w
+        }
+        window?.center()
+        window?.makeKeyAndOrderFront(nil)
+        NSApp.activate()
     }
 }
 
