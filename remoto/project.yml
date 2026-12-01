@@ -10,9 +10,9 @@ options:
 settings:
   base:
     # 👇 Poné tu Team ID (developer.apple.com › Account › Membership details)
-    DEVELOPMENT_TEAM: ""
+    DEVELOPMENT_TEAM: "7XR484CXG5"
     # 👇 Cambialo por algo tuyo y único, por ejemplo com.tunombre.remoto
-    BUNDLE_ID_PREFIX: com.example.remoto
+    BUNDLE_ID_PREFIX: com.santiagobalosky.remoto
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
     SWIFT_STRICT_CONCURRENCY: minimal
